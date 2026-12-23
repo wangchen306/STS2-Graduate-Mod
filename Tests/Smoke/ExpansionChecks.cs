@@ -383,12 +383,12 @@ internal sealed class ExpansionChecks(Player player, CombatState state, Creature
         Check(Cost(fresh)==1,"preflight without new manuscript has no discount");
 
         await Reset();
-        LabState.Record=Journal.Load("1/0/0/"+new string('L',18));
+        LabState.Record=Journal.Load("1/0/0/"+new string('K',18));
         await Play(await Make<SpecialIssue>(true));
         Check(Hand.OfType<Draft>().Count()==2 && Hand.Count==4 && Progress==0 && Fight.ThisTurn==1,
             "two drafts from one research still draw two only once");
         await Reset();
-        LabState.Record=Journal.Load("1/0/0/"+new string('L',23));
+        LabState.Record=Journal.Load("1/0/0/"+new string('K',23));
         for(int i=0;i<CardPile.MaxCardsInHand-1;i++) await Make<LabDefend>();
         await Play(await Make<PreflightCheck>());
         var overflow=Board.DiscardPile.Cards.OfType<Draft>().Single();

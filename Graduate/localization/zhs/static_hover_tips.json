@@ -7,8 +7,8 @@
   "GRADUATE_Q1.description": "发表得 4 分。每回合额外抽 1 张牌，每场胜利额外获得 10 金币。",
   "GRADUATE_Q2.title": "二区 · 学术壁垒",
   "GRADUATE_Q2.description": "发表得 3 分。每回合开始时获得 4 点格挡。",
-  "GRADUATE_Q3.title": "三区 · 科研训练",
-  "GRADUATE_Q3.description": "发表得 2 分。每场战斗开始时获得 1 点力量和 1 点敏捷。",
-  "GRADUATE_Q4.title": "四区 · 孰能生巧",
-  "GRADUATE_Q4.description": "发表得 1 分。每场首次主动科研额外获得 1 点进度。"
+  "GRADUATE_Q3.title": "三区 · 孰能生巧",
+  "GRADUATE_Q3.description": "发表得 2 分。每场首次主动科研额外获得 1 点进度。",
+  "GRADUATE_Q4.title": "四区 · 科研训练",
+  "GRADUATE_Q4.description": "发表得 1 分。每场战斗开始时获得 1 点力量和 1 点敏捷。"
 }

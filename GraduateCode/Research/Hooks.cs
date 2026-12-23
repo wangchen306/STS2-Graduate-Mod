@@ -13,7 +13,7 @@ public sealed class GraduateRun : RunModel
     {
         Lab lab = Lab.For(Student);
         lab.Begin();
-        int training = lab.Record.Published(3);
+        int training = lab.Record.StartingTraining;
         if (training > 0)
         {
             var ctx = new BlockingPlayerChoiceContext();
@@ -81,7 +81,7 @@ public sealed class GraduateCombat : RunModel
     }
 
     public override decimal ModifyHandDraw(Player player, decimal count) =>
-        player == Student ? count + LabState.Record.Published(1) : count;
+        player == Student ? count + LabState.Record.TurnDraw : count;
 
     public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
     {

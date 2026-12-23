@@ -24,6 +24,8 @@ using Graduate.GraduateCode.Cards;
 using Graduate.GraduateCode.Relics;
 using Graduate.GraduateCode.Research;
 using Scholar=Graduate.GraduateCode.Character.Graduate;
+using Strength=MegaCrit.Sts2.Core.Models.Powers.StrengthPower;
+using Dexterity=MegaCrit.Sts2.Core.Models.Powers.DexterityPower;
 
 public partial class Smoke : Node
 {
@@ -177,7 +179,8 @@ public partial class Smoke : Node
             var restored=Player.FromSerializable(System.Text.Json.JsonSerializer.Deserialize(json,info)!);
             var json2=System.Text.Json.JsonSerializer.Serialize(restored.ToSerializable(),info);
             Check(json2.Contains("1/1/0/LLL"),"journal JSON roundtrip");
-            // Reinitialize per-combat rules against the same player. No save or profile writes.
+            // Start the next scenario with three published Q3 papers and one point of progress.
+            Lab.For(p).Record=Journal.Load("1/1/0/KKK");
             await RelicCmd.Replace(p.GetRelic<SeniorDrive>()!, ModelDb.Relic<LegacyDisk>().ToMutable());
             await RelicCmd.Obtain<SecondMonitor>(p);
             await RelicCmd.Obtain<RedPen>(p);
@@ -190,6 +193,8 @@ public partial class Smoke : Node
             await new OvernightOption(p).OnSelect();
             Check(p.Deck.Cards.OfType<LiteratureReview>().Single().IsUpgraded,"pass upgrades only research");
             await Hook.BeforeCombatStart(run,state);
+            Check(p.Creature.GetPowerAmount<Strength>()==0 && p.Creature.GetPowerAmount<Dexterity>()==0,
+                "Q3 does not grant opening stats");
             await Hook.AfterEnergyReset(state,p);
             var first=await Make<LiteratureReview>();
             int Cost(CardModel c) => c.EnergyCost.GetWithModifiers(CostModifiers.All);
@@ -197,7 +202,8 @@ public partial class Smoke : Node
             int count=hand.Cards.Count;
             var block=p.Creature.Block;
             await Play(first);
-            Check(p.Creature.Block==block+8 && hand.Cards.Count==count+2,"monitor, Q4 bonus, disk draws 2 after draft");
+            Check(p.Creature.Block==block+8 && hand.Cards.Count==count+2 && Lab.For(p).Record.Progress==4,
+                "monitor, Q3 bonus once, disk draws 2 after draft");
             Check(p.GetRelic<MultiPipette>()!.DisplayAmount==2,"monitor counts twice");
             var next=await Make<LiteratureReview>();
             Check(Cost(next)==1,"tomato spent");
@@ -269,12 +275,32 @@ public partial class Smoke : Node
             await Hook.BeforeCombatStart(run,state);
             await Hook.AfterCombatVictory(run,state,room);
             Check(p.Gold==gold+10,"Q1 gold reward");
-            var ui=new Control{ Size=new Vector2(1920,1080) };
-            AddChild(ui);
+            var viewport=new SubViewport { Size=new Vector2I(1920,1080) };
+            AddChild(viewport);
+            var ui=new Control{ Size=viewport.Size };
+            viewport.AddChild(ui);
+            viewport.NotifyMouseEntered();
             void Attach(string name) => typeof(MainFile).Assembly.GetType("Graduate.GraduateCode.Research."+name)!
                 .GetMethod("Attach",BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,[ui,p]);
             Attach("ResearchMeter");
-            Check(ui.GetNode<Label>("GraduateResearch").Text.Contains("8 分"),"research meter");
+            var meter=ui.GetNode<Label>("GraduateResearch");
+            var effects=meter.GetNode<PanelContainer>("PaperEffects");
+            Check(meter.Text.Contains("11 分") && !effects.Visible,"research meter, effects initially hidden");
+            void MoveMouse(Vector2 pos) => viewport.PushInput(new InputEventMouseMotion { Position=pos, GlobalPosition=pos },true);
+            string EffectText() => string.Join("\n", effects.FindChildren("*","Label",true,false).OfType<Label>().Select(l=>l.Text));
+            MoveMouse(meter.GetGlobalRect().GetCenter());
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            GD.Print("hover target ",viewport.GuiGetHoveredControl(),", meter ",meter.GetGlobalRect(),", effects ",effects.GetGlobalRect());
+            Check(effects.IsVisibleInTree() && effects.GetGlobalRect().Position.Y>=meter.GetGlobalRect().End.Y &&
+                ui.GetGlobalRect().Encloses(effects.GetGlobalRect()),"hover opens panel below meter within screen");
+            var summary=EffectText();
+            Check(new[]{"一区 · 学术新星","二区 · 学术壁垒","三区 · 孰能生巧","四区 · 科研训练",
+                "发表得 4 分。每回合额外抽 1 张牌","发表得 3 分。每回合开始时获得 4 点格挡",
+                "发表得 2 分。每场首次主动科研额外获得 1 点进度","发表得 1 分。每场战斗开始时获得 1 点力量和 1 点敏捷"}
+                .All(s=>summary.Contains(s)),"hover shows all tier names, scores and per-paper bonuses");
+            Check(new[]{"每回合多抽 1 张，胜利多得 10 金币","尚未获得","3 篇","首次主动科研进度 +3","开战力量 +1、敏捷 +1"}
+                .All(s=>summary.Contains(s)),"hover distinguishes accumulated and missing bonuses");
             for(int tier=3; tier>=2; tier--){
                 while(!p.Deck.Cards.OfType<Draft>().Any()) await new OvernightOption(p).OnSelect();
                 var ms=p.Deck.Cards.OfType<Draft>().Single();
@@ -288,12 +314,36 @@ public partial class Smoke : Node
                 await Play(cc);
                 await Play(hand.Cards.OfType<Revision>().Single());
             }
-            var strength = p.Creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>();
+            Check(EffectText().Contains("首次主动科研进度 +4") && EffectText().Contains("每回合获得 4 点格挡") &&
+                !EffectText().Contains("尚未获得") && meter.Text.Contains("16 分"),"open hover refreshes on publication");
+            MoveMouse(effects.GetGlobalRect().GetCenter());
+            Check(!effects.Visible,"leaving meter for panel dismisses it");
+            var strength = p.Creature.GetPowerAmount<Strength>();
+            var dexterity = p.Creature.GetPowerAmount<Dexterity>();
             await Hook.BeforeCombatStart(run,state);
-            Check(p.Creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>()==strength+1,"Q3 strength");
+            Check(p.Creature.GetPowerAmount<Strength>()==strength+1 && p.Creature.GetPowerAmount<Dexterity>()==dexterity+1,
+                "only the single Q4 grants strength and dexterity despite four Q3");
             block=p.Creature.Block;
             await Hook.AfterEnergyReset(state,p);
             Check(p.Creature.Block==block+4,"Q2 block");
+            viewport.Size=new Vector2I(960,540);
+            ui.Size=viewport.Size;
+            MoveMouse(meter.GetGlobalRect().GetCenter());
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            Check(effects.IsVisibleInTree() && ui.GetGlobalRect().Encloses(effects.GetGlobalRect()) &&
+                EffectText().Contains("本场科研 0 次"),"reopen on a narrow screen with current combat details");
+            var lab=Lab.For(p);
+            var savedJournal=lab.Record;
+            lab.Record=new Journal();
+            lab.Update();
+            Check(EffectText().Split('\n').Count(s=>s=="尚未获得")==4 && meter.Text.Contains("发表 0 篇"),
+                "before publishing all four bonuses are marked unearned");
+            lab.Record=savedJournal;
+            lab.Update();
+            MoveMouse(Vector2.Zero);
+            viewport.Size=new Vector2I(1920,1080);
+            ui.Size=viewport.Size;
             Attach("Graduation");
             await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
@@ -302,7 +352,7 @@ public partial class Smoke : Node
             Check(lines.Any(l=>l.Contains("优秀毕业生"))&&lines.Any(l=>l.Contains("全面发展")),"graduation and hidden title");
             GD.Print("panel bounds: ",panel.GetRect());
             Check(panel.Size.X>600 && panel.Size.Y>150 && panel.Position.X>=0 && panel.Position.Y>=0 && panel.GetRect().End.X<=ui.Size.X && panel.GetRect().End.Y<=ui.Size.Y,"graduation layout");
-            ui.Free();
+            viewport.Free();
             var vis=hero.CreateVisuals();
             Check(vis.HasNode("%Visuals") && vis.HasNode("%Bounds") && vis.HasNode("%IntentPos"),"combat sprite");
             vis._Ready();

@@ -56,7 +56,7 @@ public sealed class Experiment
 
     public List<Paper> Research(Journal journal, int amount)
     {
-        int bonus = NextResearchBonus + (Actions == 0 ? journal.Published(4) : 0);
+        int bonus = NextResearchBonus + (Actions == 0 ? journal.FirstResearchBonus : 0);
         NextResearchBonus = 0;
         Actions++;
         ThisTurn++;
