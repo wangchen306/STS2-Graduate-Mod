@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);MSB3270</NoWarn>
+    <GameData>$(Sts2Path)/data_sts2_windows_x86_64</GameData>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="GraduateCode/**/*.cs" />
+    <InternalsVisibleTo Include="Smoke" />
+    <Reference Include="sts2" HintPath="$(GameData)/sts2.dll" Private="false"/>
+    <Reference Include="GodotSharp" HintPath="$(GameData)/GodotSharp.dll" Private="false"/>
+    <Reference Include="0Harmony" HintPath="$(GameData)/0Harmony.dll" Private="false"/>
+    <Reference Include="BaseLib" HintPath="$(BaseLibPath)/BaseLib.dll" Private="false"/>
+  </ItemGroup>
+  <Target Name="CheckGame" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(GameData)/sts2.dll')" Text="Set Sts2Path to the Slay the Spire 2 game directory."/>
+    <Error Condition="!Exists('$(BaseLibPath)/BaseLib.dll')" Text="Set BaseLibPath to the directory containing BaseLib.dll."/>
+  </Target>
+</Project>

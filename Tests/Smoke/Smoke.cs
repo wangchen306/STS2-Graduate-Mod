@@ -1,0 +1,332 @@
+using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Models.Encounters;
+using MegaCrit.Sts2.Core.Models.Monsters;
+using MegaCrit.Sts2.Core.Rooms;
+using Godot;
+using System.Reflection;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.RestSite;
+using MegaCrit.Sts2.Core.Modding;
+using MegaCrit.Sts2.Core.TestSupport;
+using MegaCrit.Sts2.Core.Unlocks;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Saves.Test;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Multiplayer;
+using Graduate.GraduateCode;
+using Graduate.GraduateCode.Cards;
+using Graduate.GraduateCode.Relics;
+using Graduate.GraduateCode.Research;
+using Scholar=Graduate.GraduateCode.Character.Graduate;
+
+public partial class Smoke : Node
+{
+    static void Check(bool ok, string label)
+    {
+        if(!ok) throw new Exception(label);
+        GD.Print("PASS ",label);
+    }
+    public override async void _Ready()
+    {
+        try
+        {
+            TestMode.IsOn = true;
+            var save = new SaveManager(new MockGodotFileIo("user://test"),true);
+            SaveManager.MockInstanceForTesting(save);
+            var roots = OS.GetCmdlineUserArgs();
+            Check(ProjectSettings.LoadResourcePack(roots[0]+"/SlayTheSpire2.pck",false),"base pack");
+            var add = (List<Mod>)ModManager.Mods;
+            foreach(var tuple in new[]{("BaseLib",roots[1],typeof(BaseLib.BaseLibMain).Assembly),("Graduate",roots[2],typeof(MainFile).Assembly)})
+            {
+                var (id,path,a)=tuple;
+                Check(ProjectSettings.LoadResourcePack(path+"/"+id+".pck"), id+" pack");
+                using var f = System.IO.File.OpenRead(path+"/"+id+".json");
+                var manifest = ModManifest.ReadFromStream(f,out var errors);
+                Check(manifest?.id == id && (errors?.Count??0)==0,id+" manifest");
+                add.Add(new Mod{path=path,state=ModLoadState.Loaded,manifest=manifest,assemblies=[a]});
+            }
+            typeof(ModManager).GetProperty("State")!.SetValue(null,ModManagerState.Initialized);
+            Godot.Bridge.ScriptManagerBridge.LookupScriptsInAssembly(typeof(Player).Assembly);
+            BaseLib.BaseLibMain.Initialize();
+            MainFile.Initialize();
+            AssemblyInfo.Init();
+            ModelDb.Init();
+            MegaCrit.Sts2.Core.Multiplayer.Serialization.ModelIdSerializationCache.Init();
+            ModelDb.InitIds();
+            GD.Print("PASS ModelDb");
+            save.InitSettingsDataForTest();
+            save.SettingsSave.Language="zhs";
+            save.InitProfileId(1);
+            save.InitPrefsDataForTest();
+            save.InitProgressData();
+            LocManager.Initialize();
+            ModelDb.Preload();
+            var hero = ModelDb.Character<Scholar>();
+            Check(hero.Title.GetFormattedText()=="研究生","character title "+hero.Title.GetFormattedText());
+            Check(hero.StartingDeck.Count()==10,"ten cards");
+            Check(hero.StartingRelics.Single() is SeniorDrive,"starter");
+            var allCards=hero.CardPool.AllCards.ToArray();
+            Check(allCards.Length==54 && allCards.Select(c=>c.Id).Distinct().Count()==54,"54 unique cards");
+            Check(allCards.Count(c=>c.Rarity==CardRarity.Common)==21 &&
+                allCards.Count(c=>c.Rarity==CardRarity.Uncommon)==17 &&
+                allCards.Count(c=>c.Rarity==CardRarity.Rare)==10,"48 reward cards in 21/17/10 rarities");
+            Check(allCards.Count(c=>c is Manuscript)==2 && allCards.OfType<Manuscript>()
+                .All(c=>!c.IsUpgradable && c.MaxUpgradeLevel==0 && c.Rarity==CardRarity.Token),
+                "both manuscripts stay unupgradable tokens");
+            Check(hero.RelicPool.AllRelics.Count()==9,"9 relics");
+            foreach (var power in new Graduate.GraduateCode.Powers.GraduatePower[] {
+                ModelDb.Power<Graduate.GraduateCode.Powers.LabScriptPower>(),
+                ModelDb.Power<Graduate.GraduateCode.Powers.ExhibitionPower>(),
+                ModelDb.Power<Graduate.GraduateCode.Powers.AcceptancePower>(),
+                ModelDb.Power<Graduate.GraduateCode.Powers.WorkingCodePower>()
+            }) {
+                Check(ResourceLoader.Exists(power.CustomPackedIconPath) && ResourceLoader.Exists(power.CustomBigIconPath)
+                    && !power.Title.GetFormattedText().Contains("MISSING") && power.HasSmartDescription,
+                    "power assets "+power.Title.GetFormattedText());
+            }
+            foreach(var card in hero.CardPool.AllCards){
+                var text=card.GetDescriptionForPile(PileType.None);
+                Check(ResourceLoader.Exists(card.PortraitPath) && ResourceLoader.Exists(card.PortraitPath.Replace("card_portraits/","card_portraits/big/")) &&
+                    !card.Title.Contains("MISSING") &&
+                    !text.Contains("MISSING") && !text.Contains('{'),card.Id.Entry+" "+card.Title);
+                GD.Print(text);
+            }
+            foreach(var relic in hero.RelicPool.AllRelics) Check(!relic.Title.GetFormattedText().Contains("MISSING"),relic.Title.GetFormattedText());
+            foreach(var c in hero.CardPool.AllCards.Where(c=>c is not Manuscript)){
+                var card=c.ToMutable();
+                card.UpgradeInternal();
+                card.FinalizeUpgradeInternal();
+                var plus=card.GetDescriptionForPile(PileType.None);
+                Check(card.IsUpgraded && !plus.Contains("MISSING") && !plus.Contains('{') &&
+                    (plus!=c.GetDescriptionForPile(PileType.None) ||
+                     card.EnergyCost.GetWithModifiers(CostModifiers.None)!=c.EnergyCost.GetWithModifiers(CostModifiers.None)),
+                    "upgrade "+card.Title);
+                GD.Print(plus);
+            }
+            var bg=ResourceLoader.Load<PackedScene>(hero.CharacterSelectBg).Instantiate<Control>();
+            Check(bg.GetChildCount()==2,"select scene");
+            bg.Free();
+            var p=Player.CreateForNewRun<Scholar>(UnlockState.all,1);
+            var run=RunState.CreateForTest(players:[p],seed:"GRADUATE");
+            RunManager.Instance.SetUpTest(run,new NetSingleplayerGameService());
+            Check(RestSiteOption.Generate(p).OfType<OvernightOption>().Count()==1,"rest site");
+            for(int i=0;i<3;i++)await new OvernightOption(p).OnSelect();
+            Check(p.Deck.Cards.OfType<Draft>().Single().PaperNumber==1,"rest -> draft");
+            var copy=Player.FromSerializable(p.ToSerializable());
+            Check(copy.Deck.Cards.OfType<Draft>().Single().PaperNumber==1,"draft save/load");
+            var room = new CombatRoom(ModelDb.Encounter<NibbitsNormal>().ToMutable(),run);
+            run.PushRoom(room);
+            var state=room.CombatState;
+            state.AddPlayer(p);
+            var enemy=state.CreateCreature(ModelDb.Monster<BigDummy>().ToMutable(), CombatSide.Enemy,null);
+            state.AddCreature(enemy);
+            var cm=CombatManager.Instance;
+            cm.SetUpCombat(state);
+            var ts=typeof(CombatManager).GetField("_turnState",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(cm)!;
+            ts.GetType().GetProperty("IsInProgress")!.SetValue(ts,true);
+            ts.GetType().GetProperty("IsStarting")!.SetValue(ts,false);
+            await Hook.BeforeCombatStart(run,state);
+            await Hook.AfterEnergyReset(state,p);
+            MegaCrit.Sts2.Core.Context.LocalContext.NetId=1;
+            var ctx=new BlockingPlayerChoiceContext();
+            var hand=PileType.Hand.GetPile(p);
+            Task Play(CardModel card) => card.OnPlayWrapper(ctx,card.Type==CardType.Attack?enemy:null,true,default,true);
+            async Task<T> Make<T>() where T:CardModel {
+                var c=state.CreateCard<T>(p);
+                await CardPileCmd.AddGeneratedCardToCombat(c,PileType.Hand,p);
+                return c;
+            }
+            var initial = PileType.Draw.GetPile(p).Cards.OfType<Draft>().Single();
+            await CardPileCmd.Add(initial,PileType.Hand);
+            var review=await Make<LiteratureReview>();
+            await Play(review);
+            Check(hand.Cards.Count==2 && p.Creature.Block==4,"research block and USB draw");
+            var hp=enemy.CurrentHp;
+            await Play(await Make<GroupMeeting>());
+            Check(enemy.CurrentHp==hp-10,"group meeting 6+4");
+            await Play(initial);
+            var revision=hand.Cards.OfType<Revision>().Single();
+            Check(p.Deck.Cards.OfType<Revision>().Single().PaperNumber==1,"submission");
+            var clone=revision.CreateClone();
+            await CardPileCmd.AddGeneratedCardToCombat(clone,PileType.Hand,p);
+            await Play(clone);
+            Check(!p.Deck.Cards.OfType<Manuscript>().Any() && !hand.Cards.OfType<Manuscript>().Any(),"clone publishes once and removes original");
+            for(int i=0;i<11;i++)await Play(await Make<LiteratureReview>());
+            Check(p.Deck.Cards.OfType<Draft>().Count()==2,"12 repeated reviews -> two drafts");
+            await Play(await Make<BatchSubmission>());
+            var drafts=hand.Cards.OfType<Draft>().ToArray();
+            Check(drafts.Length==2 && drafts.All(c=>c.EnergyCost.GetWithModifiers(CostModifiers.All)==0),"free manuscripts");
+            foreach(var d in drafts){
+                await Play(d);
+                var rev=hand.Cards.OfType<Revision>().Single();
+                Check(rev.EnergyCost.GetWithModifiers(CostModifiers.All)==0,"new free revision");
+                await Play(rev);
+            }
+            Check(p.Deck.Cards.Count==10,"publish two independent papers");
+            await Hook.AfterCombatVictory(run,state,room);
+            var serializer=typeof(Player).Assembly.GetType("MegaCrit.Sts2.Core.Saves.MegaCritSerializerContext")!;
+            var info=(System.Text.Json.Serialization.Metadata.JsonTypeInfo<MegaCrit.Sts2.Core.Saves.Runs.SerializablePlayer>)serializer.GetProperty("SerializablePlayer")!.GetValue(serializer.GetProperty("Default")!.GetValue(null))!;
+            var json=System.Text.Json.JsonSerializer.Serialize(p.ToSerializable(),info);
+            Check(json.Contains("Graduate_JournalV1"),"saved journal");
+            var restored=Player.FromSerializable(System.Text.Json.JsonSerializer.Deserialize(json,info)!);
+            var json2=System.Text.Json.JsonSerializer.Serialize(restored.ToSerializable(),info);
+            Check(json2.Contains("1/1/0/LLL"),"journal JSON roundtrip");
+            // Reinitialize per-combat rules against the same player. No save or profile writes.
+            await RelicCmd.Replace(p.GetRelic<SeniorDrive>()!, ModelDb.Relic<LegacyDisk>().ToMutable());
+            await RelicCmd.Obtain<SecondMonitor>(p);
+            await RelicCmd.Obtain<RedPen>(p);
+            await RelicCmd.Obtain<MultiPipette>(p);
+            await RelicCmd.Obtain<TomatoClock>(p);
+            await RelicCmd.Obtain<LabPass>(p);
+            await RelicCmd.Obtain<RemoteAccess>(p);
+            await RelicCmd.Obtain<CitationManager>(p);
+            await new OvernightOption(p).OnSelect();
+            await new OvernightOption(p).OnSelect();
+            Check(p.Deck.Cards.OfType<LiteratureReview>().Single().IsUpgraded,"pass upgrades only research");
+            await Hook.BeforeCombatStart(run,state);
+            await Hook.AfterEnergyReset(state,p);
+            var first=await Make<LiteratureReview>();
+            int Cost(CardModel c) => c.EnergyCost.GetWithModifiers(CostModifiers.All);
+            Check(Cost(first)==0,"tomato ready at nine");
+            int count=hand.Cards.Count;
+            var block=p.Creature.Block;
+            await Play(first);
+            Check(p.Creature.Block==block+8 && hand.Cards.Count==count+2,"monitor, Q4 bonus, disk draws 2 after draft");
+            Check(p.GetRelic<MultiPipette>()!.DisplayAmount==2,"monitor counts twice");
+            var next=await Make<LiteratureReview>();
+            Check(Cost(next)==1,"tomato spent");
+            count=hand.Cards.Count;
+            await Play(next);
+            Check(hand.Cards.Count==count && p.GetRelic<MultiPipette>()!.DisplayAmount==0,"third research draws one");
+            var draft=hand.Cards.OfType<Draft>().Single();
+            var hard=await Make<HardBinding>();
+            Check(Cost(hard)==1,"binding discount");
+            await Play(draft);
+            var revised=hand.Cards.OfType<Revision>().Single();
+            Check(Cost(revised)==0,"red pen");
+            var news=await Make<Bulletin>();
+            await Play(news);
+            await Play(await Make<Reimbursement>());
+            var energy=p.PlayerCombatState!.Energy;
+            await Play(revised);
+            Check(Cost(hard)==2 && hand.Cards.Contains(news) && Cost(news)==0,"publication returns bulletin and restores binding cost");
+            Check(p.PlayerCombatState.Energy==energy+2,"reimbursement");
+            await Play(news);
+            await Play(hard);
+            using var selector=MegaCrit.Sts2.Core.CardSelection.CardSelectorStack.SetTestSelector(new ChooseFirst());
+            var cross=await Make<CrossCitation>();
+            var other=await Make<CrossCitation>();
+            await CardPileCmd.Add(other,PileType.Discard);
+            await Play(cross);
+            Check(hand.Cards.Contains(other) && cross.Pile?.Type==PileType.Discard,"citation recovers research immediately");
+            await Play(other);
+            Check(hand.Cards.Contains(cross),"citation loop");
+            await CardPileCmd.Shuffle(ctx,p);
+            Check(PileType.Draw.GetPile(p).Cards.First() is ResearchCard,"remote access after shuffle");
+            await Play(await Make<NegativeResult>());
+            block=p.Creature.Block;
+            await Play(await Make<LabNotes>());
+            Check(p.Creature.Block==block+2,"negative result");
+            await Play(await Make<CrowdedDesk>());
+            await Play(await Make<LabNotes>());
+            await Play(await Make<LabNotes>());
+            await Play(await Make<LabNotes>());
+            Check(p.Deck.Cards.OfType<Draft>().Any(),"next draft in deck");
+            if (!hand.Cards.OfType<Draft>().Any()){
+                var spilled=PileType.Discard.GetPile(p).Cards.OfType<Draft>().Single();
+                Check(hand.Cards.Count==CardPile.MaxCardsInHand,"overflow to discard");
+                await CardPileCmd.Add(hand.Cards.First(),PileType.Discard);
+                await CardPileCmd.Add(spilled,PileType.Hand);
+            }
+            var manuscriptCount=hand.Cards.OfType<Manuscript>().Count();
+            Check(manuscriptCount>0,"next draft");
+            block=p.Creature.Block;
+            await p.Creature.GetPower<Graduate.GraduateCode.Powers.DeskPower>()!.BeforeSideTurnEnd(ctx,CombatSide.Player,[p.Creature]);
+            Check(p.Creature.Block==block+manuscriptCount*2,"desk");
+            await Hook.AfterCombatVictory(run,state,room);
+            var carry=p.Deck.Cards.OfType<Draft>().Single();
+            Check(carry.Tier==4,"mid-combat draft stays Q4");
+            for(int q=3;q>=1;q--){
+                await Hook.BeforeCombatStart(run,state);
+                await Hook.AfterCombatVictory(run,state,room);
+                Check(carry.Tier==q,"polish to Q"+q);
+            }
+            await CardPileCmd.Add(hand.Cards.Where(c=>c is not Draft).ToArray(), PileType.Discard);
+            var carriedCopy = hand.Cards.OfType<Draft>().Single();
+            carriedCopy.Tier=carry.Tier;
+            await Play(carriedCopy);
+            var q1 = hand.Cards.OfType<Revision>().Single();
+            Check(q1.Tier==1,"Q1 revision");
+            await Play(q1);
+            Check(Hook.ModifyHandDraw(state,p,5,out _)==6,"Q1 draw");
+            int gold=p.Gold;
+            await Hook.BeforeCombatStart(run,state);
+            await Hook.AfterCombatVictory(run,state,room);
+            Check(p.Gold==gold+10,"Q1 gold reward");
+            var ui=new Control{ Size=new Vector2(1920,1080) };
+            AddChild(ui);
+            void Attach(string name) => typeof(MainFile).Assembly.GetType("Graduate.GraduateCode.Research."+name)!
+                .GetMethod("Attach",BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,[ui,p]);
+            Attach("ResearchMeter");
+            Check(ui.GetNode<Label>("GraduateResearch").Text.Contains("8 分"),"research meter");
+            for(int tier=3; tier>=2; tier--){
+                while(!p.Deck.Cards.OfType<Draft>().Any()) await new OvernightOption(p).OnSelect();
+                var ms=p.Deck.Cards.OfType<Draft>().Single();
+                while(ms.Tier>tier){
+                    await Hook.BeforeCombatStart(run,state);
+                    await Hook.AfterCombatVictory(run,state,room);
+                }
+                var cc=state.CloneCard(ms);
+                cc.DeckVersion=ms;
+                await CardPileCmd.AddGeneratedCardToCombat(cc,PileType.Hand,p);
+                await Play(cc);
+                await Play(hand.Cards.OfType<Revision>().Single());
+            }
+            var strength = p.Creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>();
+            await Hook.BeforeCombatStart(run,state);
+            Check(p.Creature.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>()==strength+1,"Q3 strength");
+            block=p.Creature.Block;
+            await Hook.AfterEnergyReset(state,p);
+            Check(p.Creature.Block==block+4,"Q2 block");
+            Attach("Graduation");
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            var panel=ui.GetNode<PanelContainer>("Graduation");
+            var lines=panel.GetChild(0).GetChildren().OfType<Label>().Select(x=>x.Text);
+            Check(lines.Any(l=>l.Contains("优秀毕业生"))&&lines.Any(l=>l.Contains("全面发展")),"graduation and hidden title");
+            GD.Print("panel bounds: ",panel.GetRect());
+            Check(panel.Size.X>600 && panel.Size.Y>150 && panel.Position.X>=0 && panel.Position.Y>=0 && panel.GetRect().End.X<=ui.Size.X && panel.GetRect().End.Y<=ui.Size.Y,"graduation layout");
+            ui.Free();
+            var vis=hero.CreateVisuals();
+            Check(vis.HasNode("%Visuals") && vis.HasNode("%Bounds") && vis.HasNode("%IntentPos"),"combat sprite");
+            vis._Ready();
+            Check(vis.Body is Sprite2D && vis.Bounds.Size.Y>200,"battle nodes");
+            vis.Free();
+            var shop=ResourceLoader.Load<PackedScene>(hero.MerchantAnimPath).Instantiate<MegaCrit.Sts2.Core.Nodes.Screens.Shops.NMerchantCharacter>();
+            Check(shop.GetChild(0) is Sprite2D,"merchant sprite");
+            shop.Free();
+            var camp=ResourceLoader.Load<PackedScene>(hero.RestSiteAnimPath).Instantiate<MegaCrit.Sts2.Core.Nodes.RestSite.NRestSiteCharacter>();
+            Check(camp.HasNode("ControlRoot/Visuals"),"camp sprite");
+            camp.Free();
+            var icon=hero.Icon;
+            Check(icon!=null,"icon");
+            icon!.Free();
+            await new ExpansionChecks(p,state,enemy).Run();
+            GD.Print("TESTS PASSED");
+            GetTree().Quit(0);
+        } catch(Exception e){ GD.Print("FAIL ",e.ToString());GetTree().Quit(1); }
+    }
+}
+internal sealed class ChooseFirst : ICardSelector
+{
+    internal static bool DeclineOptional { get; set; }
+    public Task<IEnumerable<CardModel>> GetSelectedCards(IEnumerable<CardModel> cards,int min,int max) =>
+        Task.FromResult(cards.OrderByDescending(c=>c is CrossCitation).Take(DeclineOptional && min==0 ? 0 : max));
+    public CardRewardSelection GetSelectedCardReward(IReadOnlyList<CardCreationResult> options, IReadOnlyList<MegaCrit.Sts2.Core.Entities.CardRewardAlternatives.CardRewardAlternative> alternatives) => throw new NotSupportedException();
+}

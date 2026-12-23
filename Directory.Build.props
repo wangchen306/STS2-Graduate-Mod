@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <Sts2Path Condition="'$(Sts2Path)' == ''">D:/Steam/steamapps/common/Slay the Spire 2</Sts2Path>
+    <BaseLibPath Condition="'$(BaseLibPath)' == '' and Exists('$(Sts2Path)/mods/BaseLib/BaseLib.dll')">$(Sts2Path)/mods/BaseLib</BaseLibPath>
+    <BaseLibPath Condition="'$(BaseLibPath)' == ''">$(Sts2Path)/../../workshop/content/2868840/3737335127/BaseLib</BaseLibPath>
+  </PropertyGroup>
+</Project>

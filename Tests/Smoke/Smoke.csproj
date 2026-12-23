@@ -1,0 +1,7 @@
+<Project Sdk="Godot.NET.Sdk/4.5.1">
+<PropertyGroup><TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NoWarn>MSB3270</NoWarn></PropertyGroup>
+<ItemGroup>
+<Reference Include="Graduate" HintPath="../../dist/Graduate/Graduate.dll"/>
+<Reference Include="BaseLib" HintPath="$(Base)/BaseLib.dll"/>
+<Reference Include="$(Data)/sts2.dll;$(Data)/0Harmony.dll;$(Data)/MonoMod*.dll;$(Data)/JetBrains*.dll;$(Data)/SmartFormat*.dll;$(Data)/Steamworks*.dll;$(Data)/Sentry*.dll;$(Data)/SharpGen*.dll;$(Data)/Vortice*.dll" />
+</ItemGroup></Project>

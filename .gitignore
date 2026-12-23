@@ -1,0 +1,8 @@
+.godot/
+bin/
+obj/
+.idea/
+.vs/
+*.sln.DotSettings.user
+*.csproj.user
+*.log

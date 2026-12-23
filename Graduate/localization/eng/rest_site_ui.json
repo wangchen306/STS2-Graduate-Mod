@@ -1,0 +1,5 @@
+{
+  "OPTION_GRADUATE_OVERNIGHT.name": "通宵赶稿",
+  "OPTION_GRADUATE_OVERNIGHT.description": "获得 4 点科研进度。每满 12 点，写成一份初稿。",
+  "OPTION_GRADUATE_OVERNIGHT.pass": "获得 4 点科研进度。若牌组中有可升级的科研牌，再选择一张升级。"
+}

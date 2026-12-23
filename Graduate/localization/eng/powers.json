@@ -1,0 +1,23 @@
+{
+  "GRADUATE-NEGATIVE_POWER.title": "阴性结果也是结果",
+  "GRADUATE-NEGATIVE_POWER.description": "每次主动科研后获得格挡。",
+  "GRADUATE-NEGATIVE_POWER.smartDescription": "每次主动科研后，获得 {Amount} 点格挡。",
+  "GRADUATE-DESK_POWER.title": "堆满的工位",
+  "GRADUATE-DESK_POWER.description": "回合结束时按手中的稿件数获得格挡。",
+  "GRADUATE-DESK_POWER.smartDescription": "回合结束时，手牌中每有 1 张稿件，获得 {Amount} 点格挡。",
+  "GRADUATE-REIMBURSEMENT_POWER.title": "版面费报销",
+  "GRADUATE-REIMBURSEMENT_POWER.description": "每次发表论文后获得能量。",
+  "GRADUATE-REIMBURSEMENT_POWER.smartDescription": "每发表一篇论文，获得 {Amount} 点能量。",
+  "GRADUATE-LAB_SCRIPT_POWER.title": "自动化脚本",
+  "GRADUATE-LAB_SCRIPT_POWER.description": "每回合第 3 次主动科研后，获得能量并抽牌。",
+  "GRADUATE-LAB_SCRIPT_POWER.smartDescription": "每回合第 3 次主动科研后，每层获得 1 点能量并抽 2 张牌。当前 {Amount} 层。",
+  "GRADUATE-EXHIBITION_POWER.title": "优秀论文展",
+  "GRADUATE-EXHIBITION_POWER.description": "回合结束时，按手中最高分区对所有敌人造成伤害。",
+  "GRADUATE-EXHIBITION_POWER.smartDescription": "回合结束时，按手中最高分区的毕业分，每分对所有敌人造成 {Amount} 点伤害。",
+  "GRADUATE-ACCEPTANCE_POWER.title": "接收函",
+  "GRADUATE-ACCEPTANCE_POWER.description": "每发表一篇论文，获得格挡并抽牌。",
+  "GRADUATE-ACCEPTANCE_POWER.smartDescription": "每发表 1 篇论文，获得 6 点格挡，抽 {Amount} 张牌。",
+  "GRADUATE-WORKING_CODE_POWER.title": "能跑就别动",
+  "GRADUATE-WORKING_CODE_POWER.description": "每回合开始时，复制选定的科研牌。",
+  "GRADUATE-WORKING_CODE_POWER.smartDescription": "每回合开始时，获得所选科研牌的副本，具有消耗和虚无。"
+}

@@ -1,0 +1,20 @@
+{
+  "GRADUATE-GRADUATE.shortTitle": "研究生",
+  "GRADUATE-GRADUATE.title": "研究生",
+  "GRADUATE-GRADUATE.titleObject": "研究生",
+  "GRADUATE-GRADUATE.description": "带着师兄留下的U盘，来尖塔补齐毕业要求。\n每 12 点[gold]科研[/gold]写成初稿，投稿、返修并发表。攒够 [gold]6 分[/gold]才能毕业。",
+  "GRADUATE-GRADUATE.pronounObject": "他",
+  "GRADUATE-GRADUATE.pronounSubject": "他",
+  "GRADUATE-GRADUATE.pronounPossessive": "他的",
+  "GRADUATE-GRADUATE.possessiveAdjective": "他的",
+  "GRADUATE-GRADUATE.aromaPrinciple": "咖啡与刚出炉的打印纸。",
+  "GRADUATE-GRADUATE.banter.alive.endTurnPing": "这组数据马上就好！",
+  "GRADUATE-GRADUATE.banter.dead.endTurnPing": "请帮我保存一下……",
+  "GRADUATE-GRADUATE.eventDeathPrevention": "我还没毕业！",
+  "GRADUATE-GRADUATE.goldMonologue": "这笔经费能报销吗？",
+  "GRADUATE-GRADUATE.cardsModifierTitle": "研究生的卡牌",
+  "GRADUATE-GRADUATE.cardsModifierDescription": "卡牌奖励中会出现研究生的卡牌。",
+  "GRADUATE-GRADUATE.bestiaryQuote": "观察对象比预想中更活跃。",
+  "GRADUATE-GRADUATE.bestiaryKillQuote": "数据已经记录，样本没有幸存。",
+  "GRADUATE-GRADUATE.unlockText": "进入尖塔，开始研究。"
+}
