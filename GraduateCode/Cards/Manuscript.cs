@@ -1,6 +1,6 @@
 namespace Graduate.GraduateCode.Cards;
 
-public abstract class Manuscript() : GraduateCard(1, CardType.Skill, CardRarity.Token)
+public abstract class Manuscript() : GraduateCard(1, CardType.Status, CardRarity.Status)
 {
     [SavedProperty] public int PaperNumber { get; set; }
     [SavedProperty] public int Tier { get; set; } = 4;

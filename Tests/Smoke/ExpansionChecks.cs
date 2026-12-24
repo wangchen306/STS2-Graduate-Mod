@@ -18,7 +18,7 @@ using Weak = MegaCrit.Sts2.Core.Models.Powers.WeakPower;
 
 // Runs at the end of the existing offline TestMode battle. Reset the board between examples
 // while retaining the game's card models, commands, target selection, cost and turn hooks.
-internal sealed class ExpansionChecks(Player player, CombatState state, Creature enemy)
+internal sealed partial class ExpansionChecks(Player player, CombatState state, Creature enemy)
 {
     private readonly BlockingPlayerChoiceContext _ctx = new();
     private readonly HashSet<(Type, bool)> _played = [];
@@ -36,9 +36,10 @@ internal sealed class ExpansionChecks(Player player, CombatState state, Creature
         GD.Print("PASS ", label);
     }
 
-    public async Task Run()
+    public async Task Run(Node root)
     {
         foreach (var r in player.Relics.ToArray()) player.RemoveRelicInternal(r);
+        await CheckFeedback(root);
         foreach (bool plus in new[] { false, true })
         {
             await BalanceChecks(plus);
@@ -62,7 +63,7 @@ internal sealed class ExpansionChecks(Player player, CombatState state, Creature
             "played all 31 new cards in both base and upgraded form");
     }
 
-    private async Task Reset(int progress = 0, int energy = 10)
+    private async Task Reset(int progress = 0, int energy = 10, string published = "")
     {
         foreach (var creature in new[] {Self,enemy})
         {
@@ -74,7 +75,7 @@ internal sealed class ExpansionChecks(Player player, CombatState state, Creature
         await CardPileCmd.RemoveFromCombat(Board.AllCards.ToArray(), true);
         var papers = player.Deck.Cards.OfType<Manuscript>().Cast<CardModel>().ToArray();
         if (papers.Length > 0) await CardPileCmd.RemoveFromDeck(papers, false);
-        LabState.Record = new Journal();
+        LabState.Record = Journal.Load("1/0/0/"+published);
         LabState.Record.AddProgress(progress);
         await Hook.BeforeCombatStart(player.RunState, state);
         await Hook.AfterEnergyReset(state, player);

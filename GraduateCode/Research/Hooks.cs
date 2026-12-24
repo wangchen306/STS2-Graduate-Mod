@@ -13,10 +13,11 @@ public sealed class GraduateRun : RunModel
     {
         Lab lab = Lab.For(Student);
         lab.Begin();
+        var ctx = new BlockingPlayerChoiceContext();
+        await lab.Buffs.Begin(ctx);
         int training = lab.Record.StartingTraining;
         if (training > 0)
         {
-            var ctx = new BlockingPlayerChoiceContext();
             var creature = Student.Creature;
             await PowerCmd.Apply<StrengthPower>(ctx, creature, training, creature, null);
             await PowerCmd.Apply<DexterityPower>(ctx, creature, training, creature, null);
@@ -43,6 +44,7 @@ public sealed class GraduateCombat : RunModel
     {
         if (player != Student) return;
         LabState.Fight.NewTurn(LabState.Record);
+        await LabState.Buffs.NewTurn(new BlockingPlayerChoiceContext());
         int debt = LabState.Fight.CollectAdvance();
         if (debt > 0) await PlayerCmd.LoseEnergy(debt, player);
         LabState.Update();
@@ -55,6 +57,15 @@ public sealed class GraduateCombat : RunModel
         if (side == CombatSide.Player && participants.Contains(Student.Creature))
             LabState.Fight.EndTurn(LabState.InHand.Any(c => c is Draft));
         return Task.CompletedTask;
+    }
+
+    public override async Task AfterSideTurnEnd(PlayerChoiceContext ctx, CombatSide side, IEnumerable<Creature> participants)
+    {
+        if (side != CombatSide.Player || !participants.Contains(Student.Creature) || LabState.Fight.NextResearchBonus == 0)
+            return;
+        LabState.Fight.NextResearchBonus = 0;
+        await PowerCmd.Remove<ParameterPower>(Student.Creature);
+        LabState.Update();
     }
 
     public override bool ShouldClearBlock(Creature creature) =>

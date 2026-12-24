@@ -6,6 +6,7 @@ public abstract class Benefit : GraduatePower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
+    internal void ShowTrigger() => Flash();
 }
 
 public sealed class NegativePower : Benefit;
@@ -17,7 +18,9 @@ public sealed class DeskPower : Benefit
     {
         if (Owner.Player is not { } player || !participants.Contains(Owner)) return;
         int count = Lab.For(player).InHand.Count();
-        if (count > 0) await CreatureCmd.GainBlock(Owner, Amount * count, ValueProp.Unpowered, null);
+        if (count == 0) return;
+        Flash();
+        await CreatureCmd.GainBlock(Owner, Amount * count, ValueProp.Unpowered, null);
     }
 }
 

@@ -71,6 +71,7 @@ public sealed class ParameterTweak() : GraduateCard(0, CardType.Skill, CardRarit
     {
         await Draw(ctx, 1);
         LabState.Fight.NextResearchBonus += DynamicVars["ExtraProgress"].IntValue;
+        await LabState.Buffs.ShowParameter(ctx, this);
         LabState.Update();
     }
     protected override void OnUpgrade()

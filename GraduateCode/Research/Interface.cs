@@ -91,6 +91,7 @@ internal static class ResearchMeter
         meter.OffsetRight = 148;
         meter.OffsetTop = 63;
         meter.OffsetBottom = 102;
+        ResearchFeedback.Attach(meter, lab);
 
         // A passive panel keeps the meter as the sole hover target.
         const Control.MouseFilterEnum ignore = Control.MouseFilterEnum.Ignore;

@@ -114,8 +114,8 @@ public partial class Smoke : Node
                 allCards.Count(c=>c.Rarity==CardRarity.Uncommon)==17 &&
                 allCards.Count(c=>c.Rarity==CardRarity.Rare)==10,"48 reward cards in 21/17/10 rarities");
             Check(allCards.Count(c=>c is Manuscript)==2 && allCards.OfType<Manuscript>()
-                .All(c=>!c.IsUpgradable && c.MaxUpgradeLevel==0 && c.Rarity==CardRarity.Token),
-                "both manuscripts stay unupgradable tokens");
+                .All(c=>!c.IsUpgradable && c.MaxUpgradeLevel==0 && !c.CanBeGeneratedInCombat && !c.CanBeGeneratedByModifiers),
+                "both manuscripts stay unupgradable and outside random generation");
             Check(hero.RelicPool.AllRelics.Count()==9,"9 relics");
             foreach (var power in new Graduate.GraduateCode.Powers.GraduatePower[] {
                 ModelDb.Power<Graduate.GraduateCode.Powers.LabScriptPower>(),
@@ -412,7 +412,7 @@ public partial class Smoke : Node
             var icon=hero.Icon;
             Check(icon!=null,"icon");
             icon!.Free();
-            await new ExpansionChecks(p,state,enemy).Run();
+            await new ExpansionChecks(p,state,enemy).Run(this);
             await CheckArchitect(run,p);
             GD.Print("TESTS PASSED");
             GetTree().Quit(0);

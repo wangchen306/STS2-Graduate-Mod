@@ -52,7 +52,14 @@ const additions=require('./lab-art.cjs')({gold,cream,teal,red,ink,group,rect,cir
  sheet,seal,pen,book,flask,screen,shield,lens,arrows,mail,watch,badge,plug,coin,bars,stack,check,light,pipette})
 const newPowers={lab_script_power:additions.automation,exhibition_power:additions.paper_exhibition,
  acceptance_power:additions.acceptance_letter,working_code_power:additions.working_code}
-const powers={negative_power:cards.negative_result,desk_power:cards.crowded_desk,reimbursement_power:cards.reimbursement,...newPowers}
+const researchPowers={
+ research_progress_power:flask+star(183,58,1.2),
+ research_bonus_power:rot(sheet,-10)+circ(173,162,58,teal)+rect(136,151,74,22,cream,5)+rect(162,125,22,74,cream,5),
+ parameter_power:rect(28,28,200,200,'#20536a',40)+line('M56 75H200M56 128H200M56 181H200')+circ(99,75,21,teal)+circ(157,128,21,gold)+circ(85,181,21,red),
+ senior_drive_power:relics.senior_drive+star(185,61,1),
+ legacy_disk_power:relics.legacy_disk+star(198,49,.95)
+}
+const powers={negative_power:cards.negative_result,desk_power:cards.crowded_desk,reimbursement_power:cards.reimbursement,...newPowers,...researchPowers}
 function art(body,i){
  const col=['#a24933','#006d71','#4d447b','#25608b'][i%4]
  let s='<defs><radialGradient id="g"><stop stop-color="'+col+'"/><stop offset="1" stop-color="#101d32"/></radialGradient></defs>'+rect(0,0,1000,760,'url(#g)',0)
@@ -72,6 +79,14 @@ async function writeCardArt(onlyNew){
  }
 }
 async function main(){
+ if(process.argv.includes('--research')){
+  for(const [name,body] of Object.entries(researchPowers)){
+   const img=svg(group(body))
+   await save(img,'powers/big/'+name,256)
+   await save(img,'powers/'+name,64)
+  }
+  return
+ }
  if(process.argv.includes('--new')){
   await writeCardArt(true)
   for(const [name,body] of Object.entries(newPowers)){
