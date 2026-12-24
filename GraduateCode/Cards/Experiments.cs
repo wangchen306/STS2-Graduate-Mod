@@ -20,15 +20,20 @@ public sealed class LabNotes() : ResearchCard(0, CardType.Skill, CardRarity.Comm
 
 public sealed class ControlVariables() : GraduateCard(1, CardType.Skill, CardRarity.Common)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Block(5)];
-    protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) => Guard(play, 2 * LabState.Fight.ThisTurn);
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3);
+    protected override IEnumerable<DynamicVar> CanonicalVars => [Block(6), new DynamicVar("ExtraBlock", 3)];
+    protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) =>
+        Guard(play, DynamicVars["ExtraBlock"].IntValue * LabState.Fight.ThisTurn);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Block.UpgradeValueBy(2);
+        DynamicVars["ExtraBlock"].UpgradeValueBy(2);
+    }
 }
 
 public sealed class LargeSample() : GraduateCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [Damage(3)];
-    protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) => Hit(ctx, play, 2 + LabState.Fight.ThisTurn);
+    protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) => Hit(ctx, play, 1 + LabState.Fight.Actions);
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(1);
 }
 

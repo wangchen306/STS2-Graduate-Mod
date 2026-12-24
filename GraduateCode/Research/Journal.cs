@@ -21,8 +21,8 @@ public sealed class Journal
     public int TurnDraw => counts[1];
     public int Gold => 10 * counts[1];
     public int TurnBlock => 4 * counts[2];
-    public int FirstResearchBonus => counts[3];
-    public int StartingTraining => counts[4];
+    public int StartingTraining => counts[3];
+    public int ResearchBonus => counts[4];
 
     public Paper? Find(int number) => number > 0 && number <= papers.Count ? papers[number - 1] : null;
 

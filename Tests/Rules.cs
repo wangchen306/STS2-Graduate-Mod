@@ -51,7 +51,7 @@ foreach (var (start, publishFirst, draw, progress) in new[] {
     (0, false, 2, 2), (0, true, 1, 3), (9, false, 2, 11), (9, true, 2, 0) })
 {
     var j = new Journal();
-    int id = Write(j, 3);
+    int id = Write(j, 4);
     j.AddProgress(start);
     var f = new Experiment();
     f.Start(j, [], false);
@@ -64,8 +64,8 @@ foreach (var (start, publishFirst, draw, progress) in new[] {
     f.NewTurn(j);
     int before = j.Progress;
     f.Research(j, 1);
-    Assert(j.Progress == (before + 1) % 12 && f.DriveDraw(true, true) == 2 &&
-           f.DriveDraw(false, true) == 0, "new turn but Q3 already spent");
+    Assert(j.Progress == (before + 2) % 12 && f.DriveDraw(true, true) == 2 &&
+           f.DriveDraw(false, true) == 0 && f.RemainingBonusActions == 1, "Q4 applies to second action across turns");
 }
 
 {
@@ -86,22 +86,21 @@ foreach (var (start, publishFirst, draw, progress) in new[] {
 
 {
     var j = new Journal();
-    for (int i = 0; i < 2; i++) Publish(j, 3);
+    for (int i = 0; i < 2; i++) Publish(j, 4);
     j.AddProgress(10);
     var f = new Experiment();
     f.Start(j, [], false);
-    Assert(f.Research(j, 2).Count == 1 && j.Progress == 2 && f.DriveDraw(false, false) == 1, "Q3 overflow");
+    Assert(f.Research(j, 2).Count == 1 && j.Progress == 2 && f.DriveDraw(false, false) == 1, "Q4 overflow");
     f.Research(j, 2);
     f.Victory(j, [], 1);
-    Assert(j.Progress == 5, "weekly progress");
+    Assert(j.Progress == 7, "victory progress ignores Q4");
     f = new Experiment();
     f.Start(j, [], false);
     f.Victory(j, [], 2);
-    Assert(j.Progress == 7 && f.Actions == 0, "elite without active research");
-    j.AddProgress(1);
-    Assert(j.AddProgress(4).Count == 1 && j.Progress == 0, "overnight");
+    Assert(j.Progress == 9 && f.Actions == 0, "elite without active research");
+    Assert(j.AddProgress(4).Count == 1 && j.Progress == 1, "overnight");
     f = new Experiment();
-    foreach (var (amount, expected) in new[] { (1, 3), (3, 6), (2, 8) })
+    foreach (var (amount, expected) in new[] { (1, 4), (3, 9), (2, 1), (1, 2) })
     {
         f.Research(j, amount);
         Assert(j.Progress == expected, "successive triggers");
@@ -141,33 +140,38 @@ foreach (var (start, publishFirst, draw, progress) in new[] {
     Assert(j.Titles([]).Contains("积水成塔"), "Q4 only");
     var f = new Experiment();
     f.Research(j, 2);
-    Assert(j.Progress == 2 && j.Score == 6 && j.StartingTraining == 6, "six Q4 grant training only");
-    Assert(new Experiment().Research(j, 36).Count == 3 && j.Progress == 2, "multi-draft overflow");
+    Assert(j.Progress == 8 && j.Score == 6 && j.StartingTraining == 0, "six Q4 grant progress only");
+    Assert(new Experiment().Research(j, 30).Count == 3 && j.Progress == 8, "multi-draft overflow");
     Assert(Journal.Load(j.Save()).Save() == j.Save(), "journal roundtrip");
 }
 {
     var j = Journal.Load("1/0/0/KKLLL");
-    Assert(j.Score == 7 && j.FirstResearchBonus == 2 && j.StartingTraining == 3 &&
+    Assert(j.Score == 7 && j.ResearchBonus == 3 && j.StartingTraining == 2 &&
         j.Save() == "1/0/0/KKLLL", "existing saves retain tiers and scores with new bonuses");
     var f = new Experiment();
     f.Research(j, 1);
     f.NewTurn(j);
     f.Research(j, 1);
-    Assert(j.Progress == 4, "three Q4 do not add progress, two Q3 apply once");
+    Assert(j.Progress == 8 && f.RemainingBonusActions == 1, "Q4 does not reset each turn");
+    Assert(f.Research(j, 1).Count == 1 && j.Progress == 0, "third Q4 applies across a draft");
+    Publish(j, 4);
+    f.NewTurn(j);
+    f.Research(j, 1);
+    Assert(j.Progress == 1 && f.RemainingBonusActions == 0, "publishing after third action does not reset Q4");
     new Experiment().Research(j, 1);
-    Assert(j.Progress == 7, "Q3 active again next combat");
+    Assert(j.Progress == 6, "every published Q4 active again next combat");
 }
 {
     var f = new Experiment();
     var j = new Journal();
-    Publish(j, 3);
+    Publish(j, 4);
     f.NewTurn(j);
     f.NextResearchBonus = 2;
     f.Research(j, 1);
-    Assert(j.Progress == 4 && f.ThisTurn == 1 && f.NextResearchBonus == 0, "one-shot parameter and Q3 stack");
+    Assert(j.Progress == 4 && f.ThisTurn == 1 && f.NextResearchBonus == 0, "one-shot parameter and Q4 stack");
     f.Research(j, 1);
     f.Research(j, 1);
-    Assert(j.Progress == 6 && f.ThisTurn == 3, "parameter applies once across three ticks");
+    Assert(j.Progress == 8 && f.ThisTurn == 3, "parameter applies once across three ticks");
     f.DraftDiscount++;
     Assert(f.PaperCost(1, true) == 0 && f.PaperCost(1) == 1, "draft-only discount");
     f.ExtensionRequested = true;

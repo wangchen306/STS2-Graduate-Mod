@@ -2,6 +2,8 @@ namespace Graduate.GraduateCode.Research;
 
 public sealed class Experiment
 {
+    public const int BonusResearchCount = 3;
+    public int RemainingBonusActions => Math.Max(0, BonusResearchCount - Actions);
     private HashSet<int> carried = [];
     public bool Settled { get; private set; }
     public int Actions { get; private set; }
@@ -56,7 +58,7 @@ public sealed class Experiment
 
     public List<Paper> Research(Journal journal, int amount)
     {
-        int bonus = NextResearchBonus + (Actions == 0 ? journal.FirstResearchBonus : 0);
+        int bonus = NextResearchBonus + (RemainingBonusActions > 0 ? journal.ResearchBonus : 0);
         NextResearchBonus = 0;
         Actions++;
         ThisTurn++;

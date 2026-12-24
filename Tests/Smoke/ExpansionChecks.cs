@@ -41,6 +41,7 @@ internal sealed class ExpansionChecks(Player player, CombatState state, Creature
         foreach (var r in player.Relics.ToArray()) player.RemoveRelicInternal(r);
         foreach (bool plus in new[] { false, true })
         {
+            await BalanceChecks(plus);
             await Experiments(plus);
             await Portfolio(plus);
             await Publishing(plus);
@@ -112,6 +113,60 @@ internal sealed class ExpansionChecks(Player player, CombatState state, Creature
         var target = card.TargetType == TargetType.AnyEnemy ? enemy : null;
         await card.OnPlayWrapper(_ctx, target, true, info, true);
         _played.Add((card.GetType(),card.IsUpgraded));
+    }
+
+    private async Task BalanceChecks(bool plus)
+    {
+        await Reset();
+        var dive=await Make<DeepDive>(plus);
+        await Play(dive);
+        Check(Hand.Count==0 && Energy==9 && Progress==2 &&
+            dive.Pile?.Type==(plus?PileType.Discard:PileType.Exhaust), $"deep dive with no paper {plus}");
+        await Paper(1);
+        await Play(await Make<DeepDive>(plus));
+        Check(Hand.Count==(plus?3:2) && Energy==9 && Progress==4, $"deep dive Q1 refunds and draws {plus}");
+
+        await Reset();
+        int damage=plus?4:3;
+        int block=plus?8:6;
+        await Play(await Make<LargeSample>(plus));
+        await Play(await Make<ControlVariables>(plus));
+        Check(1000-enemy.CurrentHp==damage && Self.Block==block,$"base sample and control without research {plus}");
+        await Play(await Make<LabNotes>());
+        await Play(await Make<LabNotes>());
+        await Play(await Make<ControlVariables>(plus));
+        Check(Self.Block==2*block+2*(plus?5:3),$"control variables scales per action {plus}");
+        await Hook.AfterEnergyReset(state,player);
+        await Play(await Make<LabNotes>());
+        var before=Self.Block;
+        await Play(await Make<ControlVariables>(plus));
+        await Play(await Make<LargeSample>(plus));
+        Check(Self.Block-before==block+(plus?5:3) && 1000-enemy.CurrentHp==5*damage,
+            $"control counts one this turn, sample counts three this combat {plus}");
+
+        await Reset();
+        var opus=await Make<MagnumOpus>(plus);
+        string Preview()
+        {
+            opus.UpdateDynamicVarPreview(CardPreviewMode.Normal,enemy,opus.DynamicVars);
+            string text=opus.GetDescriptionForPile(PileType.Hand,enemy);
+            return System.Text.RegularExpressions.Regex.Replace(text,@"\[[^\]]+\]","");
+        }
+        int basis=plus?8:5;
+        Check(Preview().EndsWith($"\n造成 {basis} 点伤害。"),$"magnum opus combat preview with no paper {plus}");
+        await Paper(4);
+        Check(Preview().EndsWith($"\n造成 {basis+3} 点伤害。"),$"magnum opus Q4 preview {plus}");
+        var best=await Paper(1);
+        await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(_ctx,Self,2,Self,null);
+        Check(Preview().EndsWith($"\n造成 {basis+14} 点伤害。"),$"magnum opus highest tier and strength {plus}");
+        await CardPileCmd.Add(best,PileType.Discard);
+        Check(Preview().EndsWith($"\n造成 {basis+5} 点伤害。"),$"magnum opus updates when best paper leaves {plus}");
+        await PowerCmd.Apply<Vulnerable>(_ctx,enemy,1,Self,null);
+        int expected=(basis+5)*3/2;
+        Check(Preview().EndsWith($"\n造成 {expected} 点伤害。"),$"magnum opus targets vulnerable enemy {plus}");
+        await Play(opus);
+        Check(1000-enemy.CurrentHp==expected && !ModelDb.Card<MagnumOpus>().GetDescriptionForPile(PileType.None).Contains('\n'),
+            $"magnum opus actual damage matches preview and catalog omits preview {plus}");
     }
 
     private async Task Experiments(bool plus)
@@ -189,6 +244,7 @@ internal sealed class ExpansionChecks(Player player, CombatState state, Creature
         var dive=await Make<DeepDive>(plus);
         await Play(dive);
         Check(Energy==energy && Progress==2 && dive.Keywords.Contains(CardKeyword.Retain)==plus
+            && dive.Pile?.Type==(plus?PileType.Discard:PileType.Exhaust)
             && Hand.Count==(plus?6:4), $"deep dive at Q2 {plus}");
         await CardPileCmd.Add(manuscript,PileType.Discard);
         await Play(await Make<RestoreBackup>(plus));
@@ -383,12 +439,12 @@ internal sealed class ExpansionChecks(Player player, CombatState state, Creature
         Check(Cost(fresh)==1,"preflight without new manuscript has no discount");
 
         await Reset();
-        LabState.Record=Journal.Load("1/0/0/"+new string('K',18));
+        LabState.Record=Journal.Load("1/0/0/"+new string('L',18));
         await Play(await Make<SpecialIssue>(true));
         Check(Hand.OfType<Draft>().Count()==2 && Hand.Count==4 && Progress==0 && Fight.ThisTurn==1,
             "two drafts from one research still draw two only once");
         await Reset();
-        LabState.Record=Journal.Load("1/0/0/"+new string('K',23));
+        LabState.Record=Journal.Load("1/0/0/"+new string('L',23));
         for(int i=0;i<CardPile.MaxCardsInHand-1;i++) await Make<LabDefend>();
         await Play(await Make<PreflightCheck>());
         var overflow=Board.DiscardPile.Cards.OfType<Draft>().Single();
@@ -423,7 +479,7 @@ internal sealed class ExpansionChecks(Player player, CombatState state, Creature
         await Paper(3);
         int energy=Energy;
         await Play(await Make<DeepDive>());
-        Check(Energy==energy-1 && Progress==2 && Hand.Count==2, "low tier deep dive does not refund");
+        Check(Energy==energy-1 && Progress==2 && Hand.Count==1, "low tier deep dive neither refunds nor draws");
 
         await Reset();
         await Play(await Make<SpecialIssue>());

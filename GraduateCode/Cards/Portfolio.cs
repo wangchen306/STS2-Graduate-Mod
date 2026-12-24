@@ -24,13 +24,16 @@ public sealed class Appendix() : GraduateCard(0, CardType.Skill, CardRarity.Comm
 
 public sealed class MagnumOpus() : GraduateCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Damage(5)];
-    protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-    {
-        int highest = LabState.InHand.Select(c => 5 - c.Tier).DefaultIfEmpty().Max();
-        return Hit(ctx, play, damage: DynamicVars.Damage.BaseValue + 3 * highest);
-    }
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3);
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new CalculationBaseVar(5), new ExtraDamageVar(3),
+        new CalculatedDamageVar(ValueProp.Move).WithMultiplier(static (card, _) =>
+            Lab.For(card.Owner).InHand.Select(c => 5 - c.Tier).DefaultIfEmpty().Max())
+    ];
+    protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) =>
+        DamageCmd.Attack(DynamicVars.CalculatedDamage).FromCard(this, play)
+            .Targeting(play.Target!).WithHitFx("vfx/vfx_attack_slash").Execute(ctx);
+    protected override void OnUpgrade() => DynamicVars.CalculationBase.UpgradeValueBy(3);
 }
 
 public sealed class CrowdedDesk() : GraduateCard(1, CardType.Power, CardRarity.Uncommon)

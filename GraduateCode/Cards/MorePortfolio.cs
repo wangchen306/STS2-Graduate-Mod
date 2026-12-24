@@ -99,12 +99,13 @@ public sealed class DeepDive() : ResearchCard(1, CardType.Skill, CardRarity.Unco
         [new DynamicVar("DrawCount", 1), new DynamicVar("Research", 2)];
     protected override async Task BeforeResearch(PlayerChoiceContext ctx, CardPlay play)
     {
-        if (LabState.InHand.Any(c => c.Tier <= 2))
-            await PlayerCmd.GainEnergy(1, Owner);
+        if (!LabState.InHand.Any(c => c.Tier <= 2)) return;
+        await PlayerCmd.GainEnergy(1, Owner);
         await Draw(ctx, DynamicVars["DrawCount"].IntValue);
     }
     protected override void OnUpgrade()
     {
+        RemoveKeyword(CardKeyword.Exhaust);
         AddKeyword(CardKeyword.Retain);
         DynamicVars["DrawCount"].UpgradeValueBy(1);
     }

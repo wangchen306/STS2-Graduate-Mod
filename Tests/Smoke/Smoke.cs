@@ -19,6 +19,8 @@ using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Test;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Multiplayer;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Models.Events;
 using Graduate.GraduateCode;
 using Graduate.GraduateCode.Cards;
 using Graduate.GraduateCode.Relics;
@@ -29,6 +31,39 @@ using Dexterity=MegaCrit.Sts2.Core.Models.Powers.DexterityPower;
 
 public partial class Smoke : Node
 {
+    // Stop at the run manager boundary. The isolated combat has no map history to save.
+    private static int _winCalls;
+    private static bool CaptureWin(ref Task __result)
+    {
+        _winCalls++;
+        __result=Task.CompletedTask;
+        return false;
+    }
+
+    private static async Task CheckArchitect(RunState run,Player player)
+    {
+        var architect=(TheArchitect)ModelDb.Event<TheArchitect>().ToMutable();
+        foreach (int wins in new[]{0,1,20})
+        {
+            var options=architect.DialogueSet.GetValidDialogues(player.Character.Id,wins,wins,false);
+            Check(options.Any(d=>d.Lines.Count==1 && d.Lines[0].LineText?.GetFormattedText().Contains("答辩")==true),
+                $"Graduate Architect dialogue available after {wins} wins");
+        }
+        await architect.BeginEvent(player,new EventCombatSynchronizer(run,run),false);
+        var proceed=architect.CurrentOptions.Single();
+        Check(proceed.TextKey=="PROCEED","Architect proceed option");
+        var test=new HarmonyLib.Harmony("Graduate.Tests.Architect");
+        var win=typeof(RunManager).GetMethod(nameof(RunManager.WinRun))!;
+        var capture=typeof(Smoke).GetMethod(nameof(CaptureWin),BindingFlags.NonPublic|BindingFlags.Static)!;
+        test.Patch(win,prefix:new HarmonyLib.HarmonyMethod(capture));
+        try
+        {
+            await proceed.Chosen();
+            Check(_winCalls==1 && architect.CurrentOptions.Count==0,"Architect proceed calls WinRun once and clears choices");
+        }
+        finally { test.Unpatch(win,capture); }
+    }
+
     static void Check(bool ok, string label)
     {
         if(!ok) throw new Exception(label);
@@ -178,9 +213,9 @@ public partial class Smoke : Node
             Check(json.Contains("Graduate_JournalV1"),"saved journal");
             var restored=Player.FromSerializable(System.Text.Json.JsonSerializer.Deserialize(json,info)!);
             var json2=System.Text.Json.JsonSerializer.Serialize(restored.ToSerializable(),info);
-            Check(json2.Contains("1/1/0/LLL"),"journal JSON roundtrip");
-            // Start the next scenario with three published Q3 papers and one point of progress.
-            Lab.For(p).Record=Journal.Load("1/1/0/KKK");
+            Check(json2.Contains("1/3/0/LLL"),"journal JSON roundtrip after publishing between active research actions");
+            // Two Q4 papers and one point of progress before resting twice.
+            Lab.For(p).Record=Journal.Load("1/1/0/LL");
             await RelicCmd.Replace(p.GetRelic<SeniorDrive>()!, ModelDb.Relic<LegacyDisk>().ToMutable());
             await RelicCmd.Obtain<SecondMonitor>(p);
             await RelicCmd.Obtain<RedPen>(p);
@@ -194,7 +229,7 @@ public partial class Smoke : Node
             Check(p.Deck.Cards.OfType<LiteratureReview>().Single().IsUpgraded,"pass upgrades only research");
             await Hook.BeforeCombatStart(run,state);
             Check(p.Creature.GetPowerAmount<Strength>()==0 && p.Creature.GetPowerAmount<Dexterity>()==0,
-                "Q3 does not grant opening stats");
+                "Q4 does not grant opening stats");
             await Hook.AfterEnergyReset(state,p);
             var first=await Make<LiteratureReview>();
             int Cost(CardModel c) => c.EnergyCost.GetWithModifiers(CostModifiers.All);
@@ -202,14 +237,15 @@ public partial class Smoke : Node
             int count=hand.Cards.Count;
             var block=p.Creature.Block;
             await Play(first);
-            Check(p.Creature.Block==block+8 && hand.Cards.Count==count+2 && Lab.For(p).Record.Progress==4,
-                "monitor, Q3 bonus once, disk draws 2 after draft");
+            Check(p.Creature.Block==block+8 && hand.Cards.Count==count+2 && Lab.For(p).Record.Progress==5,
+                "monitor, Q4 bonus twice, disk draws 2 after draft");
             Check(p.GetRelic<MultiPipette>()!.DisplayAmount==2,"monitor counts twice");
             var next=await Make<LiteratureReview>();
             Check(Cost(next)==1,"tomato spent");
             count=hand.Cards.Count;
             await Play(next);
-            Check(hand.Cards.Count==count && p.GetRelic<MultiPipette>()!.DisplayAmount==0,"third research draws one");
+            Check(hand.Cards.Count==count && p.GetRelic<MultiPipette>()!.DisplayAmount==0 &&
+                Lab.For(p).Record.Progress==9,"third research draws one and applies final Q4 bonus");
             var draft=hand.Cards.OfType<Draft>().Single();
             var hard=await Make<HardBinding>();
             Check(Cost(hard)==1,"binding discount");
@@ -285,7 +321,7 @@ public partial class Smoke : Node
             Attach("ResearchMeter");
             var meter=ui.GetNode<Label>("GraduateResearch");
             var effects=meter.GetNode<PanelContainer>("PaperEffects");
-            Check(meter.Text.Contains("11 分") && !effects.Visible,"research meter, effects initially hidden");
+            Check(meter.Text.Contains("7 分") && !effects.Visible,"research meter, effects initially hidden");
             void MoveMouse(Vector2 pos) => viewport.PushInput(new InputEventMouseMotion { Position=pos, GlobalPosition=pos },true);
             string EffectText() => string.Join("\n", effects.FindChildren("*","Label",true,false).OfType<Label>().Select(l=>l.Text));
             MoveMouse(meter.GetGlobalRect().GetCenter());
@@ -295,11 +331,12 @@ public partial class Smoke : Node
             Check(effects.IsVisibleInTree() && effects.GetGlobalRect().Position.Y>=meter.GetGlobalRect().End.Y &&
                 ui.GetGlobalRect().Encloses(effects.GetGlobalRect()),"hover opens panel below meter within screen");
             var summary=EffectText();
-            Check(new[]{"一区 · 学术新星","二区 · 学术壁垒","三区 · 孰能生巧","四区 · 科研训练",
+            Check(summary.Contains("1、2、3 点科研进度") && !summary.Contains("周报进度"),"victory awards research progress");
+            Check(new[]{"一区 · 学术新星","二区 · 学术壁垒","三区 · 科研训练","四区 · 孰能生巧",
                 "发表得 4 分。每回合额外抽 1 张牌","发表得 3 分。每回合开始时获得 4 点格挡",
-                "发表得 2 分。每场首次主动科研额外获得 1 点进度","发表得 1 分。每场战斗开始时获得 1 点力量和 1 点敏捷"}
+                "发表得 2 分。每场战斗开始时获得 1 点力量和 1 点敏捷","发表得 1 分。每场战斗前 3 次主动科研，每次额外获得 1 点进度"}
                 .All(s=>summary.Contains(s)),"hover shows all tier names, scores and per-paper bonuses");
-            Check(new[]{"每回合多抽 1 张，胜利多得 10 金币","尚未获得","3 篇","首次主动科研进度 +3","开战力量 +1、敏捷 +1"}
+            Check(new[]{"每回合多抽 1 张，胜利多得 10 金币","尚未获得","3 篇","前 3 次科研每次进度 +3"}
                 .All(s=>summary.Contains(s)),"hover distinguishes accumulated and missing bonuses");
             for(int tier=3; tier>=2; tier--){
                 while(!p.Deck.Cards.OfType<Draft>().Any()) await new OvernightOption(p).OnSelect();
@@ -314,15 +351,15 @@ public partial class Smoke : Node
                 await Play(cc);
                 await Play(hand.Cards.OfType<Revision>().Single());
             }
-            Check(EffectText().Contains("首次主动科研进度 +4") && EffectText().Contains("每回合获得 4 点格挡") &&
-                !EffectText().Contains("尚未获得") && meter.Text.Contains("16 分"),"open hover refreshes on publication");
+            Check(EffectText().Contains("开战力量 +1、敏捷 +1") && EffectText().Contains("每回合获得 4 点格挡") &&
+                !EffectText().Contains("尚未获得") && meter.Text.Contains("12 分"),"open hover refreshes on publication");
             MoveMouse(effects.GetGlobalRect().GetCenter());
             Check(!effects.Visible,"leaving meter for panel dismisses it");
             var strength = p.Creature.GetPowerAmount<Strength>();
             var dexterity = p.Creature.GetPowerAmount<Dexterity>();
             await Hook.BeforeCombatStart(run,state);
             Check(p.Creature.GetPowerAmount<Strength>()==strength+1 && p.Creature.GetPowerAmount<Dexterity>()==dexterity+1,
-                "only the single Q4 grants strength and dexterity despite four Q3");
+                "only the single Q3 grants strength and dexterity despite three Q4");
             block=p.Creature.Block;
             await Hook.AfterEnergyReset(state,p);
             Check(p.Creature.Block==block+4,"Q2 block");
@@ -332,9 +369,17 @@ public partial class Smoke : Node
             await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
             Check(effects.IsVisibleInTree() && ui.GetGlobalRect().Encloses(effects.GetGlobalRect()) &&
-                EffectText().Contains("本场科研 0 次"),"reopen on a narrow screen with current combat details");
+                EffectText().Contains("本场科研 0 次") && EffectText().Contains("四区加成剩余 3 次"),
+                "reopen on a narrow screen with current combat details");
             var lab=Lab.For(p);
             var savedJournal=lab.Record;
+            lab.Record=Journal.Load("1/0/0/L");
+            for (int i=1;i<=4;i++){
+                lab.Fight.Research(lab.Record,1);
+                lab.Update();
+                Check(EffectText().Contains($"四区加成剩余 {Math.Max(3-i,0)} 次") &&
+                    lab.Record.Progress==i+Math.Min(i,3),$"research meter shows Q4 charges after action {i}");
+            }
             lab.Record=new Journal();
             lab.Update();
             Check(EffectText().Split('\n').Count(s=>s=="尚未获得")==4 && meter.Text.Contains("发表 0 篇"),
@@ -368,6 +413,7 @@ public partial class Smoke : Node
             Check(icon!=null,"icon");
             icon!.Free();
             await new ExpansionChecks(p,state,enemy).Run();
+            await CheckArchitect(run,p);
             GD.Print("TESTS PASSED");
             GetTree().Quit(0);
         } catch(Exception e){ GD.Print("FAIL ",e.ToString());GetTree().Quit(1); }
