@@ -1,0 +1,5 @@
+﻿研究生 Mod 安装说明（Windows）
+
+1. 退出游戏。确认游戏版本为 v0.115.0 或更高，并在 Steam 创意工坊订阅 BaseLib（v3.4.10 或更高）。
+2. 将 Graduate-v0.1.0.zip 解压到游戏目录下的 mods 文件夹，没有就新建。解压后应能找到 mods\Graduate\Graduate.json。
+3. 启动游戏，启用 BaseLib 和 Graduate，按提示重启。新开一局，选择「研究生」。
