@@ -4,5 +4,11 @@
   "GRADUATE_RETAIN": "可选择 1 张非稿件手牌保留至下回合。",
   "GRADUATE_STASH": "可将 1 张稿件放到抽牌堆底，追加一次攻击。",
   "GRADUATE_RESTORE": "可选择 1 张稿件移回手中。",
-  "GRADUATE_TEMPLATE": "选择 1 张非 X 费科研牌，从下回合开始每回合获得一张副本。"
+  "GRADUATE_TEMPLATE": "选择 1 张非 X 费科研牌，从下回合开始每回合获得一张副本。",
+  "GRADUATE_RAISE": "选择 1 份稿件升区。改区后返修稿将退回初稿。",
+  "GRADUATE_LOWER": "选择 1 份稿件降区。改区后返修稿将退回初稿。",
+  "GRADUATE_CHANGE": "可选择 1 份稿件升区或降区。",
+  "GRADUATE_VOTE": "选择 1 份稿件。升区攻击选定敌人，降区攻击所有敌人。",
+  "GRADUATE_DESTINATION": "选择改区后的初稿。改区本身不会获得格挡。",
+  "GRADUATE_DIRECTION": "选择手中稿件的调整方向。已到边界的稿件保持原样。"
 }

@@ -13,12 +13,6 @@ public sealed class ResearchProgressPower : Benefit
     }
 }
 
-public sealed class ResearchBonusPower : Benefit
-{
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Remaining", Experiment.BonusResearchCount)];
-    internal void ShowRemaining(int remaining) => DynamicVars["Remaining"].BaseValue = remaining;
-}
-
 public sealed class ParameterPower : Benefit;
 
 public sealed class SeniorDrivePower : Benefit

@@ -9,7 +9,7 @@ internal static class Inventory
         player.Relics.OfType<T>().FirstOrDefault(r => !r.IsMelted);
 }
 
-internal sealed class Lab
+internal sealed partial class Lab
 {
     private static readonly ConditionalWeakTable<Player, Lab> Labs = new();
     public static Lab For(Player p) => Labs.GetValue(p, key => new Lab(key));
@@ -48,6 +48,7 @@ internal sealed class Lab
     public void Begin()
     {
         deferredPreviews.Clear();
+        reserved.Clear();
         Fight = new Experiment();
         Fight.Start(Record, Deck.OfType<Draft>().Select(c => c.PaperNumber),
             player.RunState.CurrentRoom?.RoomType == RoomType.Boss);
@@ -66,6 +67,8 @@ internal sealed class Lab
         foreach (var card in Deck.OfType<Draft>())
             if (Record.Find(card.PaperNumber) is { } entry) card.Tier = entry.Tier;
         await Write(written, null, points);
+        reserved.Clear();
+        if (Record.VictoryHeal > 0) await CreatureCmd.Heal(player.Creature, Record.VictoryHeal);
         if (Record.Gold > 0) await PlayerCmd.GainGold(Record.Gold, player);
     }
 
@@ -80,7 +83,7 @@ internal sealed class Lab
         var combat = player.Creature.CombatState;
         await Write(written, combat, gain, gain - amount);
         if (combat == null || player.Creature.IsDead) return written.Count;
-        await Buffs.OnResearch(context);
+        await Buffs.OnResearch();
 
         if (player.Creature.GetPower<NegativePower>() is { } negative)
         {
@@ -151,6 +154,7 @@ internal sealed class Lab
         var originals = Deck.Where(c => c.PaperNumber == id).Cast<CardModel>().ToArray();
         if (originals.Length == 0 || !Fight.AdvancePaper(Record, id, draft)) return;
 
+        reserved.RemoveAll(number => number == id);
         var copies = player.PlayerCombatState!.AllPiles.Where(p => p.Type != PileType.Play)
             .SelectMany(p => p.Cards).OfType<Manuscript>().Where(c => c.PaperNumber == id).ToArray();
         if (copies.Length > 0) await CardPileCmd.RemoveFromCombat(copies);
@@ -162,11 +166,11 @@ internal sealed class Lab
             var pen = Fight.FirstSubmission ? player.Equipped<RedPen>() : null;
             Fight.FirstSubmission = false;
             pen?.Flash();
-            await Place<Revision>(Record.Find(id)!.Value, player.Creature.CombatState, pen != null);
+            bool free = Fight.Redeem(id) || pen != null;
+            await Place<Revision>(Record.Find(id)!.Value, player.Creature.CombatState, free);
         }
         else
         {
-            if (card.Tier == 4) await Buffs.ShowBonus(context);
             if (player.Creature.GetPower<ReimbursementPower>() is { } reimbursement)
             {
                 reimbursement.ShowTrigger();

@@ -2,8 +2,11 @@ namespace Graduate.GraduateCode.Research;
 
 public sealed class Experiment
 {
-    public const int BonusResearchCount = 3;
-    public int RemainingBonusActions => Math.Max(0, BonusResearchCount - Actions);
+    // A free submission is attached to the paper number. The value also grants free revision if upgraded.
+    private readonly Dictionary<int, bool> guarantees = [];
+    public void Guarantee(int id, bool upgraded) => guarantees[id] = upgraded || guarantees.GetValueOrDefault(id);
+    public bool HasGuarantee(int id) => guarantees.ContainsKey(id);
+    public bool Redeem(int id) => guarantees.Remove(id, out bool revision) && revision;
     private HashSet<int> carried = [];
     public bool Settled { get; private set; }
     public int Actions { get; private set; }
@@ -29,6 +32,7 @@ public sealed class Experiment
 
     public void NewTurn(Journal journal)
     {
+        guarantees.Clear();
         ThisTurn = BrushUses = DraftDiscount = ExtraPlays = NextResearchBonus = 0;
         FreePapers = ExtensionRequested = KeepBlock = PaperActionThisTurn = false;
         TomatoReady = journal.Progress >= 9;
@@ -58,7 +62,7 @@ public sealed class Experiment
 
     public List<Paper> Research(Journal journal, int amount)
     {
-        int bonus = NextResearchBonus + (RemainingBonusActions > 0 ? journal.ResearchBonus : 0);
+        int bonus = NextResearchBonus;
         NextResearchBonus = 0;
         Actions++;
         ThisTurn++;

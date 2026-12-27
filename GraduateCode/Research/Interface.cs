@@ -39,15 +39,13 @@ internal static class ResearchMeter
         Attach(__instance, player);
     }
 
-    private static string CombatDetails(Experiment fight, Journal journal)
+    private static string CombatDetails(Experiment fight)
     {
         if (fight.Settled) return "";
         var effects = new List<string>
         {
             $"本回合科研 {fight.ThisTurn} 次，本场科研 {fight.Actions} 次、发表 {fight.Publications} 篇。"
         };
-        if (journal.ResearchBonus > 0)
-            effects.Add($"本场四区加成剩余 {fight.RemainingBonusActions} 次，每次科研进度 +{journal.ResearchBonus}。");
         if (fight.ExtraPlays > 0) effects.Add($"下一张科研牌额外打出 {fight.ExtraPlays} 次");
         if (fight.NextResearchBonus > 0) effects.Add($"下次科研进度 +{fight.NextResearchBonus}");
         if (fight.DraftDiscount > 0) effects.Add($"下一张初稿减 {fight.DraftDiscount} 费");
@@ -66,10 +64,10 @@ internal static class ResearchMeter
 
     private static string Bonus(Journal j, int tier) => tier switch
     {
-        1 => $"每回合多抽 {j.TurnDraw} 张，胜利多得 {j.Gold} 金币",
-        2 => $"每回合获得 {j.TurnBlock} 点格挡",
-        3 => $"开战力量 +{j.StartingTraining}、敏捷 +{j.StartingTraining}",
-        4 => $"前 {Experiment.BonusResearchCount} 次科研每次进度 +{j.ResearchBonus}",
+        1 => $"开战力量 +{j.StartingTraining}、敏捷 +{j.StartingTraining}",
+        2 => $"胜利额外获得 {j.Gold} 金币",
+        3 => $"每回合获得 {j.TurnBlock} 点格挡",
+        4 => $"胜利回复 {j.VictoryHeal} 点生命",
         _ => throw new ArgumentOutOfRangeException(nameof(tier))
     };
 
@@ -141,7 +139,7 @@ internal static class ResearchMeter
                 total.Text = n == 0 ? "尚未获得" : Bonus(j, tier);
                 total.AddThemeColorOverride("font_color", new Color(n == 0 ? "93aab2" : "81e1c7"));
             }
-            combat.Text = player.Creature.CombatState == null ? "" : CombatDetails(lab.Fight, j);
+            combat.Text = player.Creature.CombatState == null ? "" : CombatDetails(lab.Fight);
             combat.Visible = combat.Text.Length != 0;
             panel.ResetSize();
             Center();

@@ -3,12 +3,14 @@
   "GRADUATE_RESEARCH.description": "获得 X 点进度。每满 12 点写成一份永久初稿，战斗中成稿立即入手。只有主动科研能触发科研牌联动。",
   "GRADUATE_PAPER.title": "稿件",
   "GRADUATE_PAPER.description": "初稿随你进入战斗，胜利时仍未投稿就提升一个分区。投稿锁定分区，打出返修稿才算发表。",
-  "GRADUATE_Q1.title": "一区 · 学术新星",
-  "GRADUATE_Q1.description": "发表得 4 分。每回合额外抽 1 张牌，每场胜利额外获得 10 金币。",
-  "GRADUATE_Q2.title": "二区 · 学术壁垒",
-  "GRADUATE_Q2.description": "发表得 3 分。每回合开始时获得 4 点格挡。",
-  "GRADUATE_Q3.title": "三区 · 科研训练",
-  "GRADUATE_Q3.description": "发表得 2 分。每场战斗开始时获得 1 点力量和 1 点敏捷。",
-  "GRADUATE_Q4.title": "四区 · 孰能生巧",
-  "GRADUATE_Q4.description": "发表得 1 分。每场战斗前 3 次主动科研，每次额外获得 1 点进度。"
+  "GRADUATE_CHANGE_TIER.title": "改区",
+  "GRADUATE_CHANGE_TIER.description": "可选手中初稿或返修稿。升至一区为止，降至四区为止。改区后的返修稿退回初稿，须重新投稿。",
+  "GRADUATE_Q1.title": "一区 · 科研训练",
+  "GRADUATE_Q1.description": "发表得 4 分。每场战斗开始时获得 1 点力量和 1 点敏捷。",
+  "GRADUATE_Q2.title": "二区 · 学术津贴",
+  "GRADUATE_Q2.description": "发表得 3 分。每场战斗胜利后额外获得 10 金币。",
+  "GRADUATE_Q3.title": "三区 · 学术壁垒",
+  "GRADUATE_Q3.description": "发表得 2 分。每回合开始时获得 4 点格挡。",
+  "GRADUATE_Q4.title": "四区 · 劳逸结合",
+  "GRADUATE_Q4.description": "发表得 1 分。战斗胜利后回复 1 点生命。"
 }

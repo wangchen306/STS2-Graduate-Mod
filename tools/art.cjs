@@ -54,7 +54,6 @@ const newPowers={lab_script_power:additions.automation,exhibition_power:addition
  acceptance_power:additions.acceptance_letter,working_code_power:additions.working_code}
 const researchPowers={
  research_progress_power:flask+star(183,58,1.2),
- research_bonus_power:rot(sheet,-10)+circ(173,162,58,teal)+rect(136,151,74,22,cream,5)+rect(162,125,22,74,cream,5),
  parameter_power:rect(28,28,200,200,'#20536a',40)+line('M56 75H200M56 128H200M56 181H200')+circ(99,75,21,teal)+circ(157,128,21,gold)+circ(85,181,21,red),
  senior_drive_power:relics.senior_drive+star(185,61,1),
  legacy_disk_power:relics.legacy_disk+star(198,49,.95)
@@ -78,7 +77,27 @@ async function writeCardArt(onlyNew){
   await save(src,'card_portraits/'+name,250,190)
  }
 }
+async function tierArt(){
+ const {cards:tiers,potions}=require('./tier-art.cjs')({gold,cream,teal,red,ink,rect,circ,line,star,rot,put,
+   sheet,seal,pen,book,flask,screen,shield,lens,arrows,mail,watch,badge,bars,stack,check,light})
+ for(const [i,[name,body]] of Object.entries(tiers).entries()){
+  const src=art(body,i+54)
+  await save(src,'card_portraits/big/'+name,1000,760)
+  await save(src,'card_portraits/'+name,250,190)
+ }
+ const guidance=svg(group(tiers.senior_guidance))
+ await save(guidance,'powers/guidance_power',64)
+ await save(guidance,'powers/big/guidance_power',256)
+ for(const dir of ['large','outline'])fs.mkdirSync(path.join(root,'potions',dir),{recursive:true})
+ for(const [name,body] of Object.entries(potions)){
+  const img=svg(group(body))
+  await save(img,'potions/'+name,96)
+  await save(img,'potions/large/'+name,256)
+  await sharp(img).resize(96).linear([0,0,0,1],[7,14,27,0]).png().toFile(dest('potions/outline/'+name))
+ }
+}
 async function main(){
+ if(process.argv.includes('--tiers'))return tierArt()
  if(process.argv.includes('--research')){
   for(const [name,body] of Object.entries(researchPowers)){
    const img=svg(group(body))
@@ -96,6 +115,7 @@ async function main(){
   }
   return
  }
+ await tierArt()
  const full=dest('scholar')
  for(const [name,width] of [['battle',267],['merchant',246],['camp',230]])await sharp(full).resize(width).toFile(dest('charui/'+name))
  const face=await sharp(full).extract({left:387,top:0,width:475,height:475}).resize(420).png().toBuffer()

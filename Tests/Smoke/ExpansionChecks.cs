@@ -48,6 +48,7 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
             await Publishing(plus);
             await Support(plus);
         }
+        await TierAndPotionChecks();
         await EdgeCases();
         await Combinations();
         var additions = new Type[] {
@@ -440,12 +441,12 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         Check(Cost(fresh)==1,"preflight without new manuscript has no discount");
 
         await Reset();
-        LabState.Record=Journal.Load("1/0/0/"+new string('L',18));
+        Fight.NextResearchBonus=18;
         await Play(await Make<SpecialIssue>(true));
         Check(Hand.OfType<Draft>().Count()==2 && Hand.Count==4 && Progress==0 && Fight.ThisTurn==1,
             "two drafts from one research still draw two only once");
         await Reset();
-        LabState.Record=Journal.Load("1/0/0/"+new string('L',23));
+        Fight.NextResearchBonus=23;
         for(int i=0;i<CardPile.MaxCardsInHand-1;i++) await Make<LabDefend>();
         await Play(await Make<PreflightCheck>());
         var overflow=Board.DiscardPile.Cards.OfType<Draft>().Single();

@@ -109,15 +109,32 @@ public partial class Smoke : Node
             Check(hero.StartingDeck.Count()==10,"ten cards");
             Check(hero.StartingRelics.Single() is SeniorDrive,"starter");
             var allCards=hero.CardPool.AllCards.ToArray();
-            Check(allCards.Length==54 && allCards.Select(c=>c.Id).Distinct().Count()==54,"54 unique cards");
-            Check(allCards.Count(c=>c.Rarity==CardRarity.Common)==21 &&
-                allCards.Count(c=>c.Rarity==CardRarity.Uncommon)==17 &&
-                allCards.Count(c=>c.Rarity==CardRarity.Rare)==10,"48 reward cards in 21/17/10 rarities");
+            Check(allCards.Length==71 && allCards.Select(c=>c.Id).Distinct().Count()==71,"71 unique cards");
+            Check(allCards.Count(c=>c.Rarity==CardRarity.Common)==28 &&
+                allCards.Count(c=>c.Rarity==CardRarity.Uncommon)==23 &&
+                allCards.Count(c=>c.Rarity==CardRarity.Rare)==14,"65 reward cards in 28/23/14 rarities");
+            var potions=hero.PotionPool.AllPotions.ToArray();
+            Check(potions.Count(p=>p.Rarity==MegaCrit.Sts2.Core.Entities.Potions.PotionRarity.Common)==1 &&
+                potions.Count(p=>p.Rarity==MegaCrit.Sts2.Core.Entities.Potions.PotionRarity.Uncommon)==2 &&
+                potions.Count(p=>p.Rarity==MegaCrit.Sts2.Core.Entities.Potions.PotionRarity.Rare)==1,"potion rarities");
+            Check(potions.Length==4 && potions.Select(p=>p.Id).Distinct().Count()==4,"four exclusive potions");
+            foreach(var potion in potions)
+                Check(ResourceLoader.Exists(potion.ImagePath) && ResourceLoader.Exists(potion.OutlinePath) && ResourceLoader.Exists(potion.LargeImagePath)
+                    && !potion.Title.GetFormattedText().Contains("MISSING") &&
+                    !potion.DynamicDescription.GetFormattedText().Contains("MISSING"),"potion "+potion.Title.GetFormattedText());
+            foreach(int q in Enumerable.Range(1,4))
+            {
+                var testDraft=(Draft)ModelDb.Card<Draft>().ToMutable();
+                var testReview=(Revision)ModelDb.Card<Revision>().ToMutable();
+                testDraft.Tier=testReview.Tier=q;
+                Check(testDraft.Title==$"初稿 {" 一二三四"[q]}区" && testReview.Title==$"返修稿 {" 一二三四"[q]}区","titles Q"+q);
+            }
             Check(allCards.Count(c=>c is Manuscript)==2 && allCards.OfType<Manuscript>()
                 .All(c=>!c.IsUpgradable && c.MaxUpgradeLevel==0 && !c.CanBeGeneratedInCombat && !c.CanBeGeneratedByModifiers),
                 "both manuscripts stay unupgradable and outside random generation");
             Check(hero.RelicPool.AllRelics.Count()==9,"9 relics");
             foreach (var power in new Graduate.GraduateCode.Powers.GraduatePower[] {
+                ModelDb.Power<Graduate.GraduateCode.Powers.GuidancePower>(),
                 ModelDb.Power<Graduate.GraduateCode.Powers.LabScriptPower>(),
                 ModelDb.Power<Graduate.GraduateCode.Powers.ExhibitionPower>(),
                 ModelDb.Power<Graduate.GraduateCode.Powers.AcceptancePower>(),
@@ -213,7 +230,7 @@ public partial class Smoke : Node
             Check(json.Contains("Graduate_JournalV1"),"saved journal");
             var restored=Player.FromSerializable(System.Text.Json.JsonSerializer.Deserialize(json,info)!);
             var json2=System.Text.Json.JsonSerializer.Serialize(restored.ToSerializable(),info);
-            Check(json2.Contains("1/3/0/LLL"),"journal JSON roundtrip after publishing between active research actions");
+            Check(json2.Contains("1/1/0/LLL"),"journal JSON roundtrip after publishing between active research actions");
             // Two Q4 papers and one point of progress before resting twice.
             Lab.For(p).Record=Journal.Load("1/1/0/LL");
             await RelicCmd.Replace(p.GetRelic<SeniorDrive>()!, ModelDb.Relic<LegacyDisk>().ToMutable());
@@ -231,21 +248,22 @@ public partial class Smoke : Node
             Check(p.Creature.GetPowerAmount<Strength>()==0 && p.Creature.GetPowerAmount<Dexterity>()==0,
                 "Q4 does not grant opening stats");
             await Hook.AfterEnergyReset(state,p);
+            Lab.For(p).Fight.NextResearchBonus=6;
             var first=await Make<LiteratureReview>();
             int Cost(CardModel c) => c.EnergyCost.GetWithModifiers(CostModifiers.All);
             Check(Cost(first)==0,"tomato ready at nine");
             int count=hand.Cards.Count;
             var block=p.Creature.Block;
             await Play(first);
-            Check(p.Creature.Block==block+8 && hand.Cards.Count==count+2 && Lab.For(p).Record.Progress==5,
-                "monitor, Q4 bonus twice, disk draws 2 after draft");
+            Check(p.Creature.Block==block+8 && hand.Cards.Count==count+2 && Lab.For(p).Record.Progress==7,
+                "monitor, one-shot bonus once, disk draws 2 after draft");
             Check(p.GetRelic<MultiPipette>()!.DisplayAmount==2,"monitor counts twice");
             var next=await Make<LiteratureReview>();
             Check(Cost(next)==1,"tomato spent");
             count=hand.Cards.Count;
             await Play(next);
             Check(hand.Cards.Count==count && p.GetRelic<MultiPipette>()!.DisplayAmount==0 &&
-                Lab.For(p).Record.Progress==9,"third research draws one and applies final Q4 bonus");
+                Lab.For(p).Record.Progress==9,"third research draws one without a Q4 bonus");
             var draft=hand.Cards.OfType<Draft>().Single();
             var hard=await Make<HardBinding>();
             Check(Cost(hard)==1,"binding discount");
@@ -306,11 +324,11 @@ public partial class Smoke : Node
             var q1 = hand.Cards.OfType<Revision>().Single();
             Check(q1.Tier==1,"Q1 revision");
             await Play(q1);
-            Check(Hook.ModifyHandDraw(state,p,5,out _)==6,"Q1 draw");
+            Check(Hook.ModifyHandDraw(state,p,5,out _)==5,"no Q1 draw");
             int gold=p.Gold;
             await Hook.BeforeCombatStart(run,state);
             await Hook.AfterCombatVictory(run,state,room);
-            Check(p.Gold==gold+10,"Q1 gold reward");
+            Check(p.Gold==gold,"no Q1 gold reward");
             var viewport=new SubViewport { Size=new Vector2I(1920,1080) };
             AddChild(viewport);
             var ui=new Control{ Size=viewport.Size };
@@ -332,11 +350,11 @@ public partial class Smoke : Node
                 ui.GetGlobalRect().Encloses(effects.GetGlobalRect()),"hover opens panel below meter within screen");
             var summary=EffectText();
             Check(summary.Contains("1、2、3 点科研进度") && !summary.Contains("周报进度"),"victory awards research progress");
-            Check(new[]{"一区 · 学术新星","二区 · 学术壁垒","三区 · 科研训练","四区 · 孰能生巧",
-                "发表得 4 分。每回合额外抽 1 张牌","发表得 3 分。每回合开始时获得 4 点格挡",
-                "发表得 2 分。每场战斗开始时获得 1 点力量和 1 点敏捷","发表得 1 分。每场战斗前 3 次主动科研，每次额外获得 1 点进度"}
+            Check(new[]{"一区 · 科研训练","二区 · 学术津贴","三区 · 学术壁垒","四区 · 劳逸结合",
+                "发表得 4 分。每场战斗开始时获得 1 点力量和 1 点敏捷","发表得 3 分。每场战斗胜利后额外获得 10 金币",
+                "发表得 2 分。每回合开始时获得 4 点格挡","发表得 1 分。战斗胜利后回复 1 点生命"}
                 .All(s=>summary.Contains(s)),"hover shows all tier names, scores and per-paper bonuses");
-            Check(new[]{"每回合多抽 1 张，胜利多得 10 金币","尚未获得","3 篇","前 3 次科研每次进度 +3"}
+            Check(new[]{"开战力量 +1、敏捷 +1","尚未获得","3 篇","胜利回复 3 点生命"}
                 .All(s=>summary.Contains(s)),"hover distinguishes accumulated and missing bonuses");
             for(int tier=3; tier>=2; tier--){
                 while(!p.Deck.Cards.OfType<Draft>().Any()) await new OvernightOption(p).OnSelect();
@@ -359,26 +377,32 @@ public partial class Smoke : Node
             var dexterity = p.Creature.GetPowerAmount<Dexterity>();
             await Hook.BeforeCombatStart(run,state);
             Check(p.Creature.GetPowerAmount<Strength>()==strength+1 && p.Creature.GetPowerAmount<Dexterity>()==dexterity+1,
-                "only the single Q3 grants strength and dexterity despite three Q4");
+                "only the single Q1 grants strength and dexterity despite three Q4");
             block=p.Creature.Block;
             await Hook.AfterEnergyReset(state,p);
-            Check(p.Creature.Block==block+4,"Q2 block");
+            Check(p.Creature.Block==block+4,"Q3 block");
             viewport.Size=new Vector2I(960,540);
             ui.Size=viewport.Size;
             MoveMouse(meter.GetGlobalRect().GetCenter());
             await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
             Check(effects.IsVisibleInTree() && ui.GetGlobalRect().Encloses(effects.GetGlobalRect()) &&
-                EffectText().Contains("本场科研 0 次") && EffectText().Contains("四区加成剩余 3 次"),
+                EffectText().Contains("本场科研 0 次") && EffectText().Contains("胜利额外获得 10 金币"),
                 "reopen on a narrow screen with current combat details");
             var lab=Lab.For(p);
+            gold=p.Gold;
+            p.Creature.SetCurrentHpInternal(p.Creature.MaxHp-7);
+            await Hook.AfterCombatVictory(run,state,room);
+            await Hook.AfterCombatVictory(run,state,room);
+            Check(p.Gold==gold+10 && p.Creature.CurrentHp==p.Creature.MaxHp-4,"Q2 gold and stacked Q4 healing only once");
+            await Hook.BeforeCombatStart(run,state);
             var savedJournal=lab.Record;
             lab.Record=Journal.Load("1/0/0/L");
             for (int i=1;i<=4;i++){
                 lab.Fight.Research(lab.Record,1);
                 lab.Update();
-                Check(EffectText().Contains($"四区加成剩余 {Math.Max(3-i,0)} 次") &&
-                    lab.Record.Progress==i+Math.Min(i,3),$"research meter shows Q4 charges after action {i}");
+                Check(EffectText().Contains($"本场科研 {i} 次") &&
+                    lab.Record.Progress==i,$"research unaffected by Q4 after action {i}");
             }
             lab.Record=new Journal();
             lab.Update();
@@ -422,7 +446,9 @@ public partial class Smoke : Node
 internal sealed class ChooseFirst : ICardSelector
 {
     internal static bool DeclineOptional { get; set; }
+    internal static bool LastOption { get; set; }
+    internal static int SelectionLimit { get; set; } = int.MaxValue;
     public Task<IEnumerable<CardModel>> GetSelectedCards(IEnumerable<CardModel> cards,int min,int max) =>
-        Task.FromResult(cards.OrderByDescending(c=>c is CrossCitation).Take(DeclineOptional && min==0 ? 0 : max));
+        Task.FromResult((LastOption ? cards.Reverse() : cards).OrderByDescending(c=>c is CrossCitation).Take(DeclineOptional && min==0 ? 0 : Math.Min(max,SelectionLimit)));
     public CardRewardSelection GetSelectedCardReward(IReadOnlyList<CardCreationResult> options, IReadOnlyList<MegaCrit.Sts2.Core.Entities.CardRewardAlternatives.CardRewardAlternative> alternatives) => throw new NotSupportedException();
 }

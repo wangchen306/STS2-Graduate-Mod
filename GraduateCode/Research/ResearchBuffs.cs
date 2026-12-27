@@ -22,7 +22,6 @@ internal sealed class ResearchBuffs(Player player, Lab lab)
     {
         var progress = await Sync<ResearchProgressPower>(ctx, 1);
         progress?.ShowProgress(lab.Record.Progress);
-        await ShowBonus(ctx);
         await Sync<SeniorDrivePower>(ctx, player.Equipped<SeniorDrive>() != null && player.Equipped<LegacyDisk>() == null ? 1 : 0);
     }
 
@@ -35,20 +34,11 @@ internal sealed class ResearchBuffs(Player player, Lab lab)
     public Task ShowParameter(PlayerChoiceContext ctx, CardModel source) =>
         Sync<ParameterPower>(ctx, lab.Fight.NextResearchBonus, source);
 
-    public async Task ShowBonus(PlayerChoiceContext ctx)
-    {
-        int remaining = lab.Fight.RemainingBonusActions;
-        var bonus = await Sync<ResearchBonusPower>(ctx, remaining > 0 ? lab.Record.ResearchBonus : 0);
-        bonus?.ShowRemaining(remaining);
-    }
-
-    public async Task OnResearch(PlayerChoiceContext ctx)
+    public async Task OnResearch()
     {
         var progress = Student.GetPower<ResearchProgressPower>();
         progress?.ShowProgress(lab.Record.Progress);
         progress?.ShowTrigger();
-        Student.GetPower<ResearchBonusPower>()?.ShowTrigger();
-        await ShowBonus(ctx);
         await Consume(Student.GetPower<ParameterPower>());
     }
 

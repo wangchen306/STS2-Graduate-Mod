@@ -91,14 +91,15 @@ public sealed class GraduateCombat : RunModel
         return Task.CompletedTask;
     }
 
-    public override decimal ModifyHandDraw(Player player, decimal count) =>
-        player == Student ? count + LabState.Record.TurnDraw : count;
+    public override Task BeforeHandDraw(Player player, PlayerChoiceContext ctx, ICombatState state) =>
+        player == Student ? LabState.ReturnReserved(state) : Task.CompletedTask;
 
     public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
     {
         modifiedCost = originalCost;
         if (card.Owner != Student) return false;
-        if (card is Manuscript) modifiedCost = LabState.Fight.PaperCost((int)originalCost, card is Draft);
+        if (card is Draft draft && LabState.Fight.HasGuarantee(draft.PaperNumber)) modifiedCost = 0;
+        else if (card is Manuscript) modifiedCost = LabState.Fight.PaperCost((int)originalCost, card is Draft);
         else if (card is EditorLetter && LabState.InHand.Any(c => c is Revision)) modifiedCost = 0;
         else if (card is HardBinding) modifiedCost = Experiment.BindingCost((int)originalCost, LabState.InHand.Count());
         else if (card is ResearchCard && LabState.Fight.TomatoReady && Student.Equipped<TomatoClock>() != null)

@@ -50,7 +50,7 @@ internal sealed partial class ExpansionChecks
             await Reset(10,published:"LL");
             Expect(Visible("SENIOR_DRIVE") && Visible("RESEARCH_PROGRESS") && Buff("RESEARCH_PROGRESS")?.DisplayAmount==10,
                 "USB ready and carried progress visible at combat start");
-            Expect(Visible("RESEARCH_BONUS") && Buff("RESEARCH_BONUS")?.Amount==2,"two Q4 show bonus of two");
+            Expect(Buff("RESEARCH_BONUS")==null,"Q4 no longer grants a research buff");
             int flashes=0;
             foreach (var power in Self.Powers.OfType<GraduatePower>()) power.Flashed+=_=>flashes++;
             await Play(await Make<ParameterTweak>());
@@ -59,16 +59,16 @@ internal sealed partial class ExpansionChecks
             await Play(await Make<LabNotes>());
             var toast=meter.GetNodeOrNull<Label>("ProgressGain");
             Expect(toast is {Visible:true,MouseFilter:Control.MouseFilterEnum.Ignore} &&
-                toast.Text.Contains("+5") && toast.Text.Contains("+4"),"gain animation includes bonuses across draft rollover");
+                toast.Text.Contains("+3") && toast.Text.Contains("+2"),"gain animation includes bonuses across draft rollover");
             var animations=root.GetTree().GetProcessedTweens().Where(t=>!before.Contains(t) && t.IsValid()).ToArray();
             var fill=meter.FindChild("ResearchFill",true,false) as ColorRect;
             foreach (var tween in animations) tween.CustomStep(0.23);
             Expect(fill is {Scale.X:>0.95f},"meter fills before wrapping");
             foreach (var tween in animations) if (tween.IsValid()) tween.CustomStep(2.0);
-            Expect(toast is {Visible:false} && fill!=null && Mathf.IsEqualApprox(fill.Scale.X,0.25f),
-                "gain fades and meter settles at 3 of 12");
-            Expect(Progress==3 && Buff("RESEARCH_PROGRESS")?.DisplayAmount==3 && flashes>=3,
-                "progress, Q4 and USB flash with true remainder");
+            Expect(toast is {Visible:false} && fill!=null && Mathf.IsEqualApprox(fill.Scale.X,1f/12),
+                "gain fades and meter settles at 1 of 12");
+            Expect(Progress==1 && Buff("RESEARCH_PROGRESS")?.DisplayAmount==1 && flashes>=2,
+                "progress and USB flash with true remainder");
             Expect(Buff("PARAMETER")==null && Buff("SENIOR_DRIVE")==null && Hand.Count==3,
                 "USB and parameter disappear after one real draw and one bonus");
             var draft=Hand.OfType<Draft>().Single();
@@ -82,12 +82,12 @@ internal sealed partial class ExpansionChecks
             var revision=Hand.OfType<Revision>().Single();
             Expect(Playable(revision) && PreviewedDrafts.Count==1,"revision is a playable status without new draft preview");
             await Play(revision);
-            Expect(Buff("RESEARCH_BONUS")?.Amount==3 && LabState.Record.Score==3,"published Q4 updates remaining bonus");
+            Expect(LabState.Record.VictoryHeal==3 && LabState.Record.Score==3,"published Q4 updates victory healing");
             await Hook.AfterEnergyReset(state,player);
-            Expect(Buff("SENIOR_DRIVE")==null && Visible("RESEARCH_BONUS"),"new turn keeps Q4 and spent USB");
+            Expect(Buff("SENIOR_DRIVE")==null && Buff("RESEARCH_BONUS")==null,"new turn keeps USB spent");
             await Play(await Make<LabNotes>());
             await Play(await Make<LabNotes>());
-            Expect(Progress==11 && Buff("RESEARCH_BONUS")==null,"Q4 disappears after third research");
+            Expect(Progress==3 && Buff("RESEARCH_BONUS")==null,"no old Q4 research bonus");
             await Play(await Make<ParameterTweak>(true));
             await LabState.CombatHooks.AfterSideTurnEnd(_ctx,CombatSide.Player,[Self]);
             Expect(Buff("PARAMETER")==null && Fight.NextResearchBonus==0,"parameter clears as the player turn ends");

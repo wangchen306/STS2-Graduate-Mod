@@ -48,7 +48,7 @@ void Publish(Journal j, int tier)
 }
 
 foreach (var (start, publishFirst, draw, progress) in new[] {
-    (0, false, 2, 2), (0, true, 1, 3), (9, false, 2, 11), (9, true, 2, 0) })
+    (0, false, 2, 2), (0, true, 1, 2), (9, false, 2, 11), (9, true, 1, 11) })
 {
     var j = new Journal();
     int id = Write(j, 4);
@@ -64,8 +64,8 @@ foreach (var (start, publishFirst, draw, progress) in new[] {
     f.NewTurn(j);
     int before = j.Progress;
     f.Research(j, 1);
-    Assert(j.Progress == (before + 2) % 12 && f.DriveDraw(true, true) == 2 &&
-           f.DriveDraw(false, true) == 0 && f.RemainingBonusActions == 1, "Q4 applies to second action across turns");
+    Assert(j.Progress == (before + 1) % 12 && f.DriveDraw(true, true) == 2 &&
+           f.DriveDraw(false, true) == 0, "research independent of Q4 across turns");
 }
 
 {
@@ -90,17 +90,17 @@ foreach (var (start, publishFirst, draw, progress) in new[] {
     j.AddProgress(10);
     var f = new Experiment();
     f.Start(j, [], false);
-    Assert(f.Research(j, 2).Count == 1 && j.Progress == 2 && f.DriveDraw(false, false) == 1, "Q4 overflow");
+    Assert(f.Research(j, 2).Count == 1 && j.Progress == 0 && f.DriveDraw(false, false) == 1, "Q4 overflow");
     f.Research(j, 2);
     f.Victory(j, [], 1);
-    Assert(j.Progress == 7, "victory progress ignores Q4");
+    Assert(j.Progress == 3, "victory progress ignores Q4");
     f = new Experiment();
     f.Start(j, [], false);
     f.Victory(j, [], 2);
-    Assert(j.Progress == 9 && f.Actions == 0, "elite without active research");
-    Assert(j.AddProgress(4).Count == 1 && j.Progress == 1, "overnight");
+    Assert(j.Progress == 5 && f.Actions == 0, "elite without active research");
+    Assert(j.AddProgress(8).Count == 1 && j.Progress == 1, "overnight");
     f = new Experiment();
-    foreach (var (amount, expected) in new[] { (1, 4), (3, 9), (2, 1), (1, 2) })
+    foreach (var (amount, expected) in new[] { (1, 2), (3, 5), (2, 7), (1, 8) })
     {
         f.Research(j, amount);
         Assert(j.Progress == expected, "successive triggers");
@@ -140,26 +140,18 @@ foreach (var (start, publishFirst, draw, progress) in new[] {
     Assert(j.Titles([]).Contains("积水成塔"), "Q4 only");
     var f = new Experiment();
     f.Research(j, 2);
-    Assert(j.Progress == 8 && j.Score == 6 && j.StartingTraining == 0, "six Q4 grant progress only");
-    Assert(new Experiment().Research(j, 30).Count == 3 && j.Progress == 8, "multi-draft overflow");
+    Assert(j.Progress == 2 && j.Score == 6 && j.VictoryHeal == 6, "six Q4 grant healing only");
+    Assert(new Experiment().Research(j, 36).Count == 3 && j.Progress == 2, "multi-draft overflow");
     Assert(Journal.Load(j.Save()).Save() == j.Save(), "journal roundtrip");
 }
 {
-    var j = Journal.Load("1/0/0/KKLLL");
-    Assert(j.Score == 7 && j.ResearchBonus == 3 && j.StartingTraining == 2 &&
-        j.Save() == "1/0/0/KKLLL", "existing saves retain tiers and scores with new bonuses");
-    var f = new Experiment();
-    f.Research(j, 1);
-    f.NewTurn(j);
-    f.Research(j, 1);
-    Assert(j.Progress == 8 && f.RemainingBonusActions == 1, "Q4 does not reset each turn");
-    Assert(f.Research(j, 1).Count == 1 && j.Progress == 0, "third Q4 applies across a draft");
-    Publish(j, 4);
-    f.NewTurn(j);
-    f.Research(j, 1);
-    Assert(j.Progress == 1 && f.RemainingBonusActions == 0, "publishing after third action does not reset Q4");
-    new Experiment().Research(j, 1);
-    Assert(j.Progress == 6, "every published Q4 active again next combat");
+    var j = Journal.Load("1/0/0/IJJKKKLLLLDH");
+    Assert(j.Score == 20 && j.VictoryHeal == 4 && j.StartingTraining == 1 && j.Gold == 20 && j.TurnBlock == 12 &&
+        j.Save() == "1/0/0/IJJKKKLLLLDH", "existing saves retain tiers and scores with new bonuses");
+    Assert(!j.ChangeTier(1, 2) && !j.ChangeTier(11, 4) && !j.ChangeTier(12, 0) && !j.ChangeTier(13, 1), "invalid changes");
+    Assert(j.ChangeTier(11, 2) && j.ChangeTier(12, 1) && !j.Publish(12) &&
+        j.Save() == "1/0/0/IJJKKKLLLLBA", "changing tier resets a revision but preserves paper IDs");
+    Assert(j.Submit(12) && j.Publish(12) && j.StartingTraining == 2, "re-submit before publishing");
 }
 {
     var f = new Experiment();
@@ -168,10 +160,10 @@ foreach (var (start, publishFirst, draw, progress) in new[] {
     f.NewTurn(j);
     f.NextResearchBonus = 2;
     f.Research(j, 1);
-    Assert(j.Progress == 4 && f.ThisTurn == 1 && f.NextResearchBonus == 0, "one-shot parameter and Q4 stack");
+    Assert(j.Progress == 3 && f.ThisTurn == 1 && f.NextResearchBonus == 0, "one-shot parameter unaffected by Q4");
     f.Research(j, 1);
     f.Research(j, 1);
-    Assert(j.Progress == 8 && f.ThisTurn == 3, "parameter applies once across three ticks");
+    Assert(j.Progress == 5 && f.ThisTurn == 3, "parameter applies once across three ticks");
     f.DraftDiscount++;
     Assert(f.PaperCost(1, true) == 0 && f.PaperCost(1) == 1, "draft-only discount");
     f.ExtensionRequested = true;
@@ -195,5 +187,31 @@ foreach (var (start, publishFirst, draw, progress) in new[] {
     f.NewTurn(j);
     Assert(!f.AdvancePaper(j, id, false) && !f.PaperActionThisTurn && f.Publications == 1, "replay on later turn");
     Assert(new Experiment().Publications == 0 && j.Total == 2, "per-fight count independent of career");
+}
+{
+    var j = Journal.Load("1/0/0/BH");
+    var f = new Experiment();
+    f.Start(j, [1], false);
+    Assert(j.ChangeTier(1, 4) && j.ChangeTier(2, 3), "lower a carried draft and raise a carried revision");
+    Assert(j.AddProgress(12).Single().Number == 3 && j.ChangeTier(3, 2), "raise a freshly written paper");
+    f.Victory(j, [1, 1, 2, 3], 1);
+    Assert(j.Save() == "1/1/0/CCB", "polish only once based on both entry and ending stage");
+    f = new Experiment();
+    f.Start(j, [1, 2, 3], false);
+    Assert(j.ChangeTier(1, 4) && j.Submit(1), "lock deliberate downgrade");
+    f.Victory(j, [1, 2, 3], 1);
+    Assert(j.Save() == "1/2/0/HBA", "submission prevents natural upgrade");
+}
+{
+    var f = new Experiment();
+    f.Guarantee(1, true);
+    f.Guarantee(1, false);
+    f.Guarantee(2, false);
+    Assert(f.HasGuarantee(1) && f.HasGuarantee(2) && !f.HasGuarantee(3), "free submission by ID");
+    Assert(f.Redeem(1) && !f.Redeem(1) && !f.HasGuarantee(1), "free revision once");
+    Assert(!f.Redeem(2) && !f.HasGuarantee(2), "base guarantee does not grant free revision");
+    f.Guarantee(3, true);
+    f.NewTurn(new Journal());
+    Assert(!f.HasGuarantee(3) && !f.Redeem(3), "all guarantees expire");
 }
 Console.WriteLine($"PASS {checks} rule checks");

@@ -1,0 +1,11 @@
+{
+  "GRADUATE-INSTANT_COFFEE.title": "三合一速溶咖啡",
+  "GRADUATE-INSTANT_COFFEE.description": "连续进行 3 次[gold]科研[/gold] 1。",
+  "GRADUATE-SEAT_THERMOS.title": "占座保温杯",
+  "GRADUATE-SEAT_THERMOS.description": "暂存手中 1 张或多张[gold]稿件[/gold]。抽 1 张牌，每暂存 1 张再抽 1 张。下回合抽牌前归还，手牌已满则放入弃牌堆。",
+  "GRADUATE-MILK_TEA.title": "导师请的奶茶",
+  "GRADUATE-MILK_TEA.description": "获得 1 点能量。若本回合尚未主动科研，从抽牌堆中随机将 1 张科研牌加入手牌。",
+  "GRADUATE-DEADLINE_DRINK.title": "死线特饮",
+  "GRADUATE-DEADLINE_DRINK.description": "[gold]科研[/gold] X。X 等于写出下一份初稿还差的进度。",
+  "GRADUATE-SEAT_THERMOS.selectionScreenPrompt": "选择 1 张或多张稿件，暂存至下回合抽牌前。"
+}

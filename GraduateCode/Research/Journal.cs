@@ -18,11 +18,10 @@ public sealed class Journal
     public int Published(int tier) => counts[tier];
     public int Score => 4 * counts[1] + 3 * counts[2] + 2 * counts[3] + counts[4];
     public int Total => counts.Sum();
-    public int TurnDraw => counts[1];
-    public int Gold => 10 * counts[1];
-    public int TurnBlock => 4 * counts[2];
-    public int StartingTraining => counts[3];
-    public int ResearchBonus => counts[4];
+    public int StartingTraining => counts[1];
+    public int Gold => 10 * counts[2];
+    public int TurnBlock => 4 * counts[3];
+    public int VictoryHeal => counts[4];
 
     public Paper? Find(int number) => number > 0 && number <= papers.Count ? papers[number - 1] : null;
 
@@ -39,6 +38,14 @@ public sealed class Journal
             created.Add(paper);
         }
         return created;
+    }
+
+    public bool ChangeTier(int number, int tier)
+    {
+        if (tier is < 1 or > 4 || Find(number) is not { Stage: not Stage.Published } paper ||
+            paper.Tier == tier) return false;
+        papers[number - 1] = paper with { Tier = tier, Stage = Stage.Draft };
+        return true;
     }
 
     public bool Submit(int number)
