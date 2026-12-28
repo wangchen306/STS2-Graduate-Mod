@@ -18,7 +18,7 @@
   "GRADUATE-CONTROL_VARIABLES.title": "控制变量",
   "GRADUATE-CONTROL_VARIABLES.description": "获得 {Block:diff()} 点[gold]格挡[/gold]。本回合此前每主动科研 1 次，再获得 {ExtraBlock:diff()} 点格挡。",
   "GRADUATE-LARGE_SAMPLE.title": "大样本分析",
-  "GRADUATE-LARGE_SAMPLE.description": "造成 {Damage:diff()} 点伤害 1 次。本场战斗此前每主动科研 1 次，额外攻击 1 次。",
+  "GRADUATE-LARGE_SAMPLE.description": "造成 {Damage:diff()} 点伤害 1 次。本场战斗此前每主动科研 1 次，额外攻击 1 次。{InCombat:cond:\n当前 {Damage:diff()} × {HitCount}，共 {TotalDamage} 点伤害。|}",
   "GRADUATE-NEGATIVE_RESULT.title": "阴性结果也是结果",
   "GRADUATE-NEGATIVE_RESULT.description": "每次主动科研后，获得 {Stacks:diff()} 点[gold]格挡[/gold]。",
   "GRADUATE-TRACE_SOURCE.title": "追溯原文",

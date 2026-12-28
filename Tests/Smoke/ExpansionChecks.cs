@@ -121,6 +121,8 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
     {
         await Reset();
         var dive=await Make<DeepDive>(plus);
+        Check(!dive.Keywords.Contains(CardKeyword.Retain) && dive.Keywords.Contains(CardKeyword.Exhaust)==!plus &&
+            !dive.GetDescriptionForPile(PileType.Hand).Contains("保留"),"deep dive never retains and only base exhausts "+plus);
         await Play(dive);
         Check(Hand.Count==0 && Energy==9 && Progress==2 &&
             dive.Pile?.Type==(plus?PileType.Discard:PileType.Exhaust), $"deep dive with no paper {plus}");
@@ -145,6 +147,30 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         await Play(await Make<LargeSample>(plus));
         Check(Self.Block-before==block+(plus?5:3) && 1000-enemy.CurrentHp==5*damage,
             $"control counts one this turn, sample counts three this combat {plus}");
+
+        await Reset();
+        var sample=await Make<LargeSample>(plus);
+        string SamplePreview(bool aiming)
+        {
+            var target=aiming?enemy:null;
+            sample.UpdateDynamicVarPreview(CardPreviewMode.Normal,target,sample.DynamicVars);
+            string text=sample.GetDescriptionForPile(PileType.Hand,target);
+            return System.Text.RegularExpressions.Regex.Replace(text,@"\[[^\]]+\]","").Split('\n').Last();
+        }
+        string Summary(int hit,int count) => $"当前 {hit} × {count}，共 {hit*count} 点伤害。";
+        Check(SamplePreview(false)==Summary(damage,1),"sample preview before research "+plus);
+        await LabState.Research(_ctx,6);
+        await Hook.AfterEnergyReset(state,player);
+        await LabState.Research(_ctx,1);
+        Check(SamplePreview(false)==Summary(damage,3),"sample preview counts actions across turns, not progress "+plus);
+        await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(_ctx,Self,2,Self,null);
+        await PowerCmd.Apply<Vulnerable>(_ctx,enemy,1,Self,null);
+        int perHit=(damage+2)*3/2;
+        Check(SamplePreview(true)==Summary(perHit,3) && SamplePreview(false)==Summary(damage+2,3),
+            "sample rounds each hit and refreshes when target changes "+plus);
+        await Play(sample);
+        Check(1000-enemy.CurrentHp==perHit*3 && !ModelDb.Card<LargeSample>().GetDescriptionForPile(PileType.None).Contains('\n'),
+            "sample actual damage matches preview and catalog omits total "+plus);
 
         await Reset();
         var opus=await Make<MagnumOpus>(plus);
@@ -245,7 +271,7 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         int energy=Energy;
         var dive=await Make<DeepDive>(plus);
         await Play(dive);
-        Check(Energy==energy && Progress==2 && dive.Keywords.Contains(CardKeyword.Retain)==plus
+        Check(Energy==energy && Progress==2 && !dive.Keywords.Contains(CardKeyword.Retain)
             && dive.Pile?.Type==(plus?PileType.Discard:PileType.Exhaust)
             && Hand.Count==(plus?6:4), $"deep dive at Q2 {plus}");
         await CardPileCmd.Add(manuscript,PileType.Discard);

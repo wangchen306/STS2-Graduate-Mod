@@ -106,7 +106,6 @@ public sealed class DeepDive() : ResearchCard(1, CardType.Skill, CardRarity.Unco
     protected override void OnUpgrade()
     {
         RemoveKeyword(CardKeyword.Exhaust);
-        AddKeyword(CardKeyword.Retain);
         DynamicVars["DrawCount"].UpgradeValueBy(1);
     }
 }

@@ -1,11 +1,11 @@
 # 研究生 · The Graduate
 
-适配 Windows 版《杀戮尖塔 2》v0.115.0，依赖 BaseLib v3.4.10。文本为简体中文，其他语言下亦提供中文回退。v0.5.0 包含 71 种卡牌、4 瓶专属药水、9 件遗物、12 种角色能力状态、4 个主结局和 7 个隐藏称号。查看[更新日志](CHANGELOG.md)。
+适配 Windows 版《杀戮尖塔 2》v0.115.0，依赖 BaseLib v3.4.10。文本为简体中文，其他语言下亦提供中文回退。v0.5.1 包含 71 种卡牌、4 瓶专属药水、9 件遗物、12 种角色能力状态、4 个主结局和 7 个隐藏称号。查看[更新日志](CHANGELOG.md)。
 
 ## 安装与开局
 
 1. 退出游戏，确认已启用 [BaseLib](https://github.com/Alchyr/BaseLib-StS2)。本机 D 盘 Steam 创意工坊已下载 v3.4.10，无需再装一份。
-2. 将 [安装包](../dist/Graduate-v0.5.0.zip) 解压到游戏的 `mods` 目录，或直接将 [Graduate 成品文件夹](../dist/Graduate) 复制进去。避免多套一层同名文件夹。
+2. 将 [安装包](../dist/Graduate-v0.5.1.zip) 解压到游戏的 `mods` 目录，或直接将 [Graduate 成品文件夹](../dist/Graduate) 复制进去。避免多套一层同名文件夹。
 3. 确认路径为 `D:\Steam\steamapps\common\Slay the Spire 2\mods\Graduate\Graduate.json`，同级有 `Graduate.dll` 和 `Graduate.pck`。
 4. 启动游戏，启用研究生和 BaseLib，按游戏提示重启。新开一局，在选角界面选择研究生。
 
