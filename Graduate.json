@@ -3,7 +3,7 @@
   "name": "研究生 · The Graduate",
   "author": "Graduate",
   "description": "攒科研、写论文、打磨分区，在尖塔之巅等一封答辩通知。",
-  "version": "v0.5.1",
+  "version": "v0.5.2",
   "min_game_version": "0.115.0",
   "has_pck": true,
   "has_dll": true,

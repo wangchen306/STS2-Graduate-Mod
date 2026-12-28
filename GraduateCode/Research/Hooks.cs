@@ -35,7 +35,7 @@ public sealed class GraduateRun : RunModel
     }
 }
 
-public sealed class GraduateCombat : RunModel
+public sealed partial class GraduateCombat : RunModel
 {
     internal Player Student { get; set; } = null!;
     private Lab LabState => Lab.For(Student);
@@ -43,6 +43,7 @@ public sealed class GraduateCombat : RunModel
     public override async Task AfterEnergyReset(Player player)
     {
         if (player != Student) return;
+        AdvanceRehearsals();
         LabState.Fight.NewTurn(LabState.Record);
         await LabState.Buffs.NewTurn(new BlockingPlayerChoiceContext());
         int debt = LabState.Fight.CollectAdvance();
@@ -73,16 +74,20 @@ public sealed class GraduateCombat : RunModel
 
     public override Task AfterCardChangedPiles(CardModel card, PileType oldPileType, AbstractModel? clonedBy)
     {
+        if (oldPileType == PileType.Hand && pendingRehearsals.Remove(card)) card.InvokeKeywordsChanged();
         if (card is Manuscript && card.Owner == Student && (oldPileType == PileType.Hand || card.Pile?.Type == PileType.Hand))
             LabState.Update();
         return Task.CompletedTask;
     }
 
     public override int ModifyCardPlayCount(CardModel card, Creature? target, int playCount) =>
-        card.Owner == Student && card is ResearchCard ? playCount + LabState.Fight.ExtraPlays : playCount;
+        card.Owner == Student
+            ? playCount + (card is ResearchCard ? LabState.Fight.ExtraPlays : 0) + activeRehearsals.GetValueOrDefault(card)
+            : playCount;
 
     public override Task AfterModifyingCardPlayCount(CardModel card)
     {
+        activeRehearsals.Remove(card);
         if (card.Owner == Student && card is ResearchCard)
         {
             LabState.Fight.ExtraPlays = 0;

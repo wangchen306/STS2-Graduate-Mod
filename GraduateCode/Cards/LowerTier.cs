@@ -31,7 +31,7 @@ public sealed class SafeJournal() : TierCard(0, CardType.Skill, CardRarity.Commo
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var paper = await LabState.SelectPaper(ctx, this, "LOWER", m => m.Tier < 4);
-        if (paper == null || !await LabState.ChangeTier(paper.PaperNumber, paper.Tier + 1)) return;
+        if (paper == null || !await LabState.ChangeTier(ctx, paper.PaperNumber, paper.Tier + 1)) return;
         LabState.Fight.Guarantee(paper.PaperNumber, IsUpgraded);
         LabState.Update();
         await Draw(ctx, 1);
@@ -80,7 +80,7 @@ public sealed class GraduateFirst() : TierCard(0, CardType.Skill, CardRarity.Rar
         var paper = await LabState.SelectPaper(ctx, this, "LOWER", m => m.Tier < 4);
         if (paper == null) return;
         int lost = 4 - paper.Tier;
-        if (!await LabState.ChangeTier(paper.PaperNumber, 4)) return;
+        if (!await LabState.ChangeTier(ctx, paper.PaperNumber, 4)) return;
         await PlayerCmd.GainEnergy(lost, Owner);
         if (IsUpgraded) await Draw(ctx, lost);
     }

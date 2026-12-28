@@ -10,5 +10,7 @@
   "GRADUATE_CHANGE": "可选择 1 份稿件升区或降区。",
   "GRADUATE_VOTE": "选择 1 份稿件。升区攻击选定敌人，降区攻击所有敌人。",
   "GRADUATE_DESTINATION": "选择改区后的初稿。改区本身不会获得格挡。",
-  "GRADUATE_DIRECTION": "选择手中稿件的调整方向。已到边界的稿件保持原样。"
+  "GRADUATE_DIRECTION": "选择手中稿件的调整方向。已到边界的稿件保持原样。",
+  "GRADUATE_MOCK_DEFENSE": "选择 1 张非 X 费攻击牌保留，下回合首次打出时额外打出 1 次。",
+  "GRADUATE_RETROSPECTIVE": "选择至多 {MaxCount} 张科研牌移回手中，本回合变为 0 费。"
 }

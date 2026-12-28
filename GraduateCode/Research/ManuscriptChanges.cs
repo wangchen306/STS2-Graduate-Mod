@@ -47,7 +47,7 @@ internal sealed partial class Lab
     {
         var paper = await SelectPaper(ctx, source, delta < 0 ? "RAISE" : "LOWER",
             m => m.Tier >= minTier && m.Tier + delta is >= 1 and <= 4, optional);
-        return paper != null && await ChangeTier(paper.PaperNumber, paper.Tier + delta);
+        return paper != null && await ChangeTier(ctx, paper.PaperNumber, paper.Tier + delta);
     }
 
     public async Task<int> PickTier(PlayerChoiceContext ctx, Manuscript paper, int first, int second)
@@ -68,10 +68,11 @@ internal sealed partial class Lab
         return result.OfType<Draft>().FirstOrDefault()?.Tier ?? paper.Tier;
     }
 
-    public async Task<bool> ChangeTier(int id, int tier)
+    public async Task<bool> ChangeTier(PlayerChoiceContext ctx, int id, int tier)
     {
         var originals = Deck.Where(c => c.PaperNumber == id).ToArray();
         if (originals.Length == 0 || !Record.ChangeTier(id, tier)) return false;
+        bool promoted = tier < originals[0].Tier;
 
         // Preserve the deck slot and identity. Changing tier is neither acquisition nor submission.
         foreach (var original in originals)
@@ -110,6 +111,8 @@ internal sealed partial class Lab
             }
         }
         Update();
+        if (player.Creature.GetPower<TrackedChangesPower>() is { } changes)
+            await changes.Trigger(ctx, promoted);
         return true;
     }
 }

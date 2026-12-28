@@ -47,6 +47,7 @@ internal sealed partial class Lab
 
     public void Begin()
     {
+        CombatHooks.ClearRehearsals();
         deferredPreviews.Clear();
         reserved.Clear();
         Fight = new Experiment();
@@ -84,6 +85,10 @@ internal sealed partial class Lab
         await Write(written, combat, gain, gain - amount);
         if (combat == null || player.Creature.IsDead) return written.Count;
         await Buffs.OnResearch();
+        // The journal allocates a number once per new draft, even when it overflows the hand.
+        if (written.Count > 0 && player.Creature.GetPower<DeadlinePressurePower>() is { } deadline)
+            foreach (var _ in written)
+                await deadline.Trigger(context, player);
 
         if (player.Creature.GetPower<NegativePower>() is { } negative)
         {
@@ -183,6 +188,8 @@ internal sealed partial class Lab
             }
             foreach (var letter in player.Creature.GetPowerInstances<AcceptancePower>().ToArray())
                 await letter.Trigger(context, player);
+            if (player.Creature.GetPower<ResearchSeriesPower>() is { } series)
+                await series.Trigger(context, this);
         }
         Update();
     }

@@ -49,19 +49,24 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
             await Support(plus);
         }
         await TierAndPotionChecks();
+        await Version052Checks();
+        await AttackChecks();
+        await MockDefenseChecks();
         await EdgeCases();
         await Combinations();
         var additions = new Type[] {
             typeof(ParallelTest),typeof(PilotStudy),typeof(Troubleshooting),typeof(Reproduction),typeof(Significance),
-            typeof(ParameterTweak),typeof(OvernightRun),typeof(Automation),typeof(GridSearch),
+            typeof(ParameterTweak),typeof(OvernightRun),typeof(Automation),
             typeof(SaddleStitch),typeof(ReviseTomorrow),typeof(PosterSession),typeof(FigureCaptions),
             typeof(RestoreBackup),typeof(BottomDrawer),typeof(DeepDive),typeof(ExtensionRequest),typeof(PaperExhibition),
             typeof(ExtraTrial),typeof(ReminderMail),typeof(SimilarityReport),typeof(PreflightCheck),typeof(EditorLetter),
             typeof(ReviewerTwo),typeof(AcceptanceLetter),typeof(CollectedWorks),typeof(SpecialIssue),
-            typeof(ClearDesk),typeof(RollCall),typeof(StipendAdvance),typeof(WorkingCode)
+            typeof(ClearDesk),typeof(RollCall),typeof(StipendAdvance),typeof(WorkingCode),
+            typeof(MachineTime),typeof(MidtermCheck),typeof(DoubleBlindReview),typeof(ReverseDefense),typeof(MockDefense),
+            typeof(LongAppendix),typeof(RetrospectiveStudy),typeof(TrackedChanges),typeof(DeadlinePressure),typeof(ResearchSeries)
         };
-        Check(additions.Distinct().Count() == 31 && additions.All(t => _played.Contains((t,false)) && _played.Contains((t,true))),
-            "played all 31 new cards in both base and upgraded form");
+        Check(additions.Distinct().Count() == 40 && additions.All(t => _played.Contains((t,false)) && _played.Contains((t,true))),
+            "played all 40 listed expansion cards in both base and upgraded form");
     }
 
     private async Task Reset(int progress = 0, int energy = 10, string published = "")
@@ -238,15 +243,6 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         await Play(await Make<ExtraTrial>(plus));
         Check(Progress==4 && Fight.ExtraPlays==0 && Fight.ThisTurn==2 && 1000-enemy.CurrentHp==(plus?18:12),
             $"extra trial replay {plus}");
-        foreach (int x in new[] {0,3})
-        {
-            await Reset(energy:x);
-            var grid=await Make<GridSearch>(plus);
-            await Play(grid);
-            int n=x+(plus?1:0);
-            Check(grid.EnergyCost.CostsX && Energy==0 && 1000-enemy.CurrentHp==6*n && Progress==n && Fight.ThisTurn==n,
-                $"grid search X={x} {plus}");
-        }
     }
 
     private async Task Portfolio(bool plus)
@@ -417,7 +413,7 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         Check(Energy==3, $"stipend penalty paid once {plus}");
         await Reset(energy:3);
         var code=await Make<WorkingCode>(plus);
-        await Make<GridSearch>();
+        await Make<LongAppendix>();
         Check(!code.CanPlay(), $"X cannot be a template {plus}");
         var template=await Make<ExtraTrial>(plus);
         template.EnergyCost.SetThisTurn(0);
@@ -516,8 +512,11 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         Check(enemy.CurrentHp==988 && enemy.GetPowerAmount<Vulnerable>()==2, "base significance threshold reached");
         await Reset(energy:4);
         await Play(await Make<Automation>(true));
-        await Play(await Make<GridSearch>());
-        Check(Energy==1 && Fight.ThisTurn==3 && Hand.Count==2, "script refund does not extend X");
+        var appendix=await Make<LongAppendix>();
+        appendix.ExtraReplayThisTurn=1;
+        await Play(appendix);
+        Check(Energy==0 && Fight.ThisTurn==0 && Hand.Count==0 && Self.Block==24,
+            "replaying appendix retains X without triggering research or automation");
 
         await Reset();
         var second=state.CreateCreature(ModelDb.Monster<BigDummy>().ToMutable(), CombatSide.Enemy,null);
@@ -576,9 +575,13 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         await Reset(energy:3);
         await RelicCmd.Obtain<SecondMonitor>(player);
         await Play(await Make<Reproduction>(true));
-        await Play(await Make<GridSearch>(true));
-        Check(1000-enemy.CurrentHp==72 && Fight.ThisTurn==12 && Hand.OfType<Draft>().Count()==1 && Energy==0,
-            "monitor plus reproduction replays X+1 three times, X captured once");
+        var recovered=await Make<ExtraTrial>(pile:PileType.Discard);
+        await Play(await Make<RetrospectiveStudy>(true));
+        Check(Energy==0 && Hand.Contains(recovered) && Fight.ThisTurn==0 && Fight.ExtraPlays==1,
+            "X recovery leaves monitor and reproduction available");
+        await Play(recovered);
+        Check(1000-enemy.CurrentHp==18 && Fight.ThisTurn==3 && Progress==6 && Energy==0,
+            "recovered research replays three times for free");
         await Reset();
         await RelicCmd.Obtain<LegacyDisk>(player);
         await RelicCmd.Obtain<MultiPipette>(player);

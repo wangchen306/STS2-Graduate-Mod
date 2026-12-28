@@ -10,7 +10,7 @@ public sealed class JournalFinder() : TierCard(1, CardType.Skill, CardRarity.Com
         var paper = await LabState.SelectPaper(ctx, this, "CHANGE", _ => true, optional: true);
         if (paper == null) return;
         int tier = await LabState.PickTier(ctx, paper, paper.Tier - 1, paper.Tier + 1);
-        await LabState.ChangeTier(paper.PaperNumber, tier);
+        await LabState.ChangeTier(ctx, paper.PaperNumber, tier);
     }
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1);
 }
@@ -28,8 +28,8 @@ public sealed class BorrowExperiment() : TierCard(0, CardType.Skill, CardRarity.
         var recipient = await LabState.SelectPaper(ctx, this, "RAISE",
             m => m.Tier > 1 && m.PaperNumber != donor.PaperNumber);
         if (recipient == null) return;
-        await LabState.ChangeTier(donor.PaperNumber, donor.Tier + 1);
-        await LabState.ChangeTier(recipient.PaperNumber, recipient.Tier - 1);
+        await LabState.ChangeTier(ctx, donor.PaperNumber, donor.Tier + 1);
+        await LabState.ChangeTier(ctx, recipient.PaperNumber, recipient.Tier - 1);
         await Draw(ctx, DynamicVars.Cards.IntValue);
     }
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1);
@@ -45,7 +45,7 @@ public sealed class GroupVote() : TierCard(1, CardType.Attack, CardRarity.Uncomm
         if (paper == null) return;
         int old = paper.Tier;
         int tier = await LabState.PickTier(ctx, paper, old - 1, old + 1);
-        if (!await LabState.ChangeTier(paper.PaperNumber, tier)) return;
+        if (!await LabState.ChangeTier(ctx, paper.PaperNumber, tier)) return;
         if (tier < old) await Hit(ctx, play);
         else await HitAll(ctx, play, damage: DynamicVars["GroupDamage"].BaseValue);
     }
@@ -93,7 +93,7 @@ public sealed class RankingUpdate() : TierCard(2, CardType.Skill, CardRarity.Rar
         }
         int changed = 0;
         foreach (var paper in papers)
-            if (await LabState.ChangeTier(paper.PaperNumber, paper.Tier + delta)) changed++;
+            if (await LabState.ChangeTier(ctx, paper.PaperNumber, paper.Tier + delta)) changed++;
         if (delta > 0 && changed > 0)
             await CreatureCmd.GainBlock(Owner.Creature, changed * DynamicVars.Block.BaseValue, ValueProp.Move, play);
     }

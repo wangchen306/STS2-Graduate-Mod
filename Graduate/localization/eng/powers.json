@@ -34,5 +34,14 @@
   "GRADUATE-ACCEPTANCE_POWER.smartDescription": "每发表 1 篇论文，获得 6 点格挡，抽 {Amount} 张牌。",
   "GRADUATE-WORKING_CODE_POWER.title": "能跑就别动",
   "GRADUATE-WORKING_CODE_POWER.description": "每回合开始时，复制选定的科研牌。",
-  "GRADUATE-WORKING_CODE_POWER.smartDescription": "每回合开始时，获得所选科研牌的副本，具有消耗和虚无。"
+  "GRADUATE-WORKING_CODE_POWER.smartDescription": "每回合开始时，获得所选科研牌的副本，具有消耗和虚无。",
+  "GRADUATE-TRACKED_CHANGES_POWER.title": "修订痕迹",
+  "GRADUATE-TRACKED_CHANGES_POWER.description": "升区获得格挡，降区对所有敌人造成伤害。",
+  "GRADUATE-TRACKED_CHANGES_POWER.smartDescription": "每有 1 份稿件升区，获得 {Amount} 点格挡。每有 1 份稿件降区，对所有敌人造成 {Amount} 点伤害。",
+  "GRADUATE-DEADLINE_PRESSURE_POWER.title": "死线是第一生产力",
+  "GRADUATE-DEADLINE_PRESSURE_POWER.description": "每次科研成稿时获得能量，强化后还能抽牌。",
+  "GRADUATE-DEADLINE_PRESSURE_POWER.smartDescription": "每通过科研写出 1 份新初稿，获得 {Amount} 点能量。每层强化版额外抽 1 张牌，当前共抽 {DrawCount} 张。",
+  "GRADUATE-RESEARCH_SERIES_POWER.title": "系列研究",
+  "GRADUATE-RESEARCH_SERIES_POWER.description": "发表论文后，可将手中的另一份稿件升区。",
+  "GRADUATE-RESEARCH_SERIES_POWER.smartDescription": "每发表 1 篇论文，可将手中另 1 份稿件升 1 区，最多进行 {Amount} 次。"
 }

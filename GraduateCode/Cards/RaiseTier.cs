@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Models.Powers;
+
 namespace Graduate.GraduateCode.Cards;
 
 public sealed class ConferenceWater() : GraduateCard(1, CardType.Skill, CardRarity.Common)
@@ -56,15 +58,15 @@ public sealed class SeniorGuidance() : TierCard(2, CardType.Power, CardRarity.Un
 public sealed class OvernightPolish() : TierCard(0, CardType.Skill, CardRarity.Uncommon)
 {
     protected override bool IsPlayable => HasPaper(m => m.Tier > 1);
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new HpLossVar(3)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [Tip("CHANGE_TIER"), HoverTipFactory.FromPower<TaintedPower>()];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Tainted", 3)];
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         if (!IsPlayable) return;
-        await CreatureCmd.Damage(ctx, Owner.Creature, DynamicVars.HpLoss.BaseValue,
-            ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, play);
+        await PowerCmd.Apply<TaintedPower>(ctx, Owner.Creature, DynamicVars["Tainted"].BaseValue, Owner.Creature, this);
         if (Owner.Creature.IsAlive) await LabState.Shift(ctx, this, -1);
     }
-    protected override void OnUpgrade() => DynamicVars.HpLoss.UpgradeValueBy(-2);
+    protected override void OnUpgrade() => DynamicVars["Tainted"].UpgradeValueBy(-1);
 }
 
 public sealed class MajorRevision() : ResearchCard(2, CardType.Skill, CardRarity.Uncommon)
@@ -77,7 +79,7 @@ public sealed class MajorRevision() : ResearchCard(2, CardType.Skill, CardRarity
         var paper = await LabState.SelectPaper(ctx, this, "RAISE", m => m.Tier > 1, optional: true);
         if (paper == null) return;
         int tier = await LabState.PickTier(ctx, paper, paper.Tier - 1, paper.Tier - 2);
-        await LabState.ChangeTier(paper.PaperNumber, tier);
+        await LabState.ChangeTier(ctx, paper.PaperNumber, tier);
     }
     protected override void OnUpgrade() => DynamicVars["Research"].UpgradeValueBy(2);
 }
@@ -89,7 +91,7 @@ public sealed class AdvisorSignature() : TierCard(3, CardType.Skill, CardRarity.
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var paper = await LabState.SelectPaper(ctx, this, "RAISE", m => m.Tier > 1);
-        if (paper != null) await LabState.ChangeTier(paper.PaperNumber, 1);
+        if (paper != null) await LabState.ChangeTier(ctx, paper.PaperNumber, 1);
     }
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }

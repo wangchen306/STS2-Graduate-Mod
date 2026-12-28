@@ -105,21 +105,3 @@ public sealed class Automation() : GraduateCard(2, CardType.Power, CardRarity.Ra
         PowerCmd.Apply<LabScriptPower>(ctx, Owner.Creature, 1, Owner.Creature, this);
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
-
-public sealed class GridSearch() : ResearchCard(0, CardType.Attack, CardRarity.Rare, TargetType.RandomEnemy)
-{
-    protected override bool HasEnergyCostX => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Damage(6)];
-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-    {
-        // Captured X survives extra plays. Energy returned by a script cannot extend this loop.
-        int count = ResolveEnergyXValue() + (IsUpgraded ? 1 : 0);
-        for (int i = 0; i < count && CombatState is { HittableEnemies.Count: > 0 } state; i++)
-        {
-            await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play)
-                .TargetingRandomOpponents(state).WithHitFx("vfx/vfx_attack_slash").Execute(ctx);
-            if (Owner.Creature.IsDead) return;
-            await LabState.Research(ctx, 1);
-        }
-    }
-}

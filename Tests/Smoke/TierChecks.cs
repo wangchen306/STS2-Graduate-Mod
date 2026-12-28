@@ -70,7 +70,8 @@ internal sealed partial class ExpansionChecks
             draft=DraftInHand();
             Check(Hand.ToList().IndexOf(draft)==index-1 && draft.Tier==1 && Cost(draft)==1 &&
                 draft.PaperNumber==old.PaperNumber && draft.DeckVersion==LabState.Deck.Single() &&
-                Self.CurrentHp==hp-(plus?1:3) && Self.Block==4 && !Fight.FirstSubmission && Fight.Publications==0,
+                Self.CurrentHp==hp && Self.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.TaintedPower>()==(plus?2:3) &&
+                Self.Block==4 && !Fight.FirstSubmission && Fight.Publications==0,
                 "polish resets a discounted revision without a new submission "+plus);
             Check(!LabState.Record.Publish(draft.PaperNumber) && LabState.Record.Save()=="1/0/0/A","cannot skip re-submission");
             var restored=Lab.For(Player.FromSerializable(player.ToSerializable()));

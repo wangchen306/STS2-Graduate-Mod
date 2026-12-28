@@ -69,21 +69,22 @@ function art(body,i){
  return svg(s,1000,760)
 }
 const save=async (data,name,w,h=w)=>sharp(data).resize(w,h).png().toFile(dest(name))
+async function writePortrait(name,body,index){
+ const src=art(body,index)
+ await save(src,'card_portraits/big/'+name,1000,760)
+ await save(src,'card_portraits/'+name,250,190)
+}
 async function writeCardArt(onlyNew){
  for (const [i,[name,body]] of Object.entries({...cards,...additions}).entries()){
   if(onlyNew && !(name in additions))continue
-  const src=art(body,i)
-  await save(src,'card_portraits/big/'+name,1000,760)
-  await save(src,'card_portraits/'+name,250,190)
+  await writePortrait(name,body,i)
  }
 }
 async function tierArt(){
  const {cards:tiers,potions}=require('./tier-art.cjs')({gold,cream,teal,red,ink,rect,circ,line,star,rot,put,
    sheet,seal,pen,book,flask,screen,shield,lens,arrows,mail,watch,badge,bars,stack,check,light})
  for(const [i,[name,body]] of Object.entries(tiers).entries()){
-  const src=art(body,i+54)
-  await save(src,'card_portraits/big/'+name,1000,760)
-  await save(src,'card_portraits/'+name,250,190)
+  await writePortrait(name,body,i+54)
  }
  const guidance=svg(group(tiers.senior_guidance))
  await save(guidance,'powers/guidance_power',64)
@@ -96,7 +97,19 @@ async function tierArt(){
   await sharp(img).resize(96).linear([0,0,0,1],[7,14,27,0]).png().toFile(dest('potions/outline/'+name))
  }
 }
+async function updateArt(){
+ const update=require('./update-art.cjs')({gold,cream,teal,red,ink,rect,circ,line,star,rot,put,shield,light,flask})
+ for(const [i,[name,body]] of Object.entries(update.cards).entries()){
+  await writePortrait(name,body,i+71)
+ }
+ for(const [name,body] of Object.entries(update.powers)){
+  const img=svg(group(body))
+  await save(img,'powers/big/'+name,256)
+  await save(img,'powers/'+name,64)
+ }
+}
 async function main(){
+ if(process.argv.includes('--v052'))return updateArt()
  if(process.argv.includes('--tiers'))return tierArt()
  if(process.argv.includes('--research')){
   for(const [name,body] of Object.entries(researchPowers)){
@@ -116,6 +129,7 @@ async function main(){
   return
  }
  await tierArt()
+ await updateArt()
  const full=dest('scholar')
  for(const [name,width] of [['battle',267],['merchant',246],['camp',230]])await sharp(full).resize(width).toFile(dest('charui/'+name))
  const face=await sharp(full).extract({left:387,top:0,width:475,height:475}).resize(420).png().toBuffer()

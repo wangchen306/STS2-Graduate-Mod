@@ -109,10 +109,15 @@ public partial class Smoke : Node
             Check(hero.StartingDeck.Count()==10,"ten cards");
             Check(hero.StartingRelics.Single() is SeniorDrive,"starter");
             var allCards=hero.CardPool.AllCards.ToArray();
-            Check(allCards.Length==71 && allCards.Select(c=>c.Id).Distinct().Count()==71,"71 unique cards");
-            Check(allCards.Count(c=>c.Rarity==CardRarity.Common)==28 &&
-                allCards.Count(c=>c.Rarity==CardRarity.Uncommon)==23 &&
-                allCards.Count(c=>c.Rarity==CardRarity.Rare)==14,"65 reward cards in 28/23/14 rarities");
+            Check(allCards.Length==80 && allCards.Select(c=>c.Id).Distinct().Count()==80,"80 unique cards");
+            Check(allCards.Count(c=>c.Rarity==CardRarity.Common)==30 &&
+                allCards.Count(c=>c.Rarity==CardRarity.Uncommon)==28 &&
+                allCards.Count(c=>c.Rarity==CardRarity.Rare)==16,"74 reward cards in 30/28/16 rarities");
+            var rewards=allCards.Where(c=>c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare).ToArray();
+            Check(rewards.Count(c=>c.Type==CardType.Attack)==24 && rewards.Count(c=>c.Type==CardType.Skill)==39 &&
+                rewards.Count(c=>c.Type==CardType.Power)==11,"reward types 24/39/11");
+            Check(rewards.Where(c=>c.EnergyCost.CostsX).Select(c=>c.Title).ToHashSet().SetEquals(["附录比正文长","回顾性研究"]) &&
+                rewards.All(c=>c.Id.Entry!="GRADUATE-GRID_SEARCH"),"two X skills replace grid search");
             var potions=hero.PotionPool.AllPotions.ToArray();
             Check(potions.Count(p=>p.Rarity==MegaCrit.Sts2.Core.Entities.Potions.PotionRarity.Common)==1 &&
                 potions.Count(p=>p.Rarity==MegaCrit.Sts2.Core.Entities.Potions.PotionRarity.Uncommon)==2 &&
@@ -135,6 +140,9 @@ public partial class Smoke : Node
             Check(hero.RelicPool.AllRelics.Count()==9,"9 relics");
             foreach (var power in new Graduate.GraduateCode.Powers.GraduatePower[] {
                 ModelDb.Power<Graduate.GraduateCode.Powers.GuidancePower>(),
+                ModelDb.Power<Graduate.GraduateCode.Powers.TrackedChangesPower>(),
+                ModelDb.Power<Graduate.GraduateCode.Powers.DeadlinePressurePower>(),
+                ModelDb.Power<Graduate.GraduateCode.Powers.ResearchSeriesPower>(),
                 ModelDb.Power<Graduate.GraduateCode.Powers.LabScriptPower>(),
                 ModelDb.Power<Graduate.GraduateCode.Powers.ExhibitionPower>(),
                 ModelDb.Power<Graduate.GraduateCode.Powers.AcceptancePower>(),
