@@ -30,8 +30,10 @@ public sealed class RedrawFigure() : TierCard(1, CardType.Skill, CardRarity.Comm
     protected override IEnumerable<DynamicVar> CanonicalVars => [Block(5)];
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
+        bool hasQ4 = HasPaper(m => m.Tier == 4);
         await Guard(play);
-        await LabState.Shift(ctx, this, -1, optional: true, minTier: 4);
+        if (hasQ4) await LabState.Shift(ctx, this, -1, optional: true, minTier: 4);
+        else await Draw(ctx, 1);
     }
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3);
 }

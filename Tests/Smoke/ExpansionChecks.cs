@@ -50,6 +50,7 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         }
         await TierAndPotionChecks();
         await Version052Checks();
+        await Version053Checks();
         await AttackChecks();
         await MockDefenseChecks();
         await EdgeCases();
@@ -63,10 +64,12 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
             typeof(ReviewerTwo),typeof(AcceptanceLetter),typeof(CollectedWorks),typeof(SpecialIssue),
             typeof(ClearDesk),typeof(RollCall),typeof(StipendAdvance),typeof(WorkingCode),
             typeof(MachineTime),typeof(MidtermCheck),typeof(DoubleBlindReview),typeof(ReverseDefense),typeof(MockDefense),
-            typeof(LongAppendix),typeof(RetrospectiveStudy),typeof(TrackedChanges),typeof(DeadlinePressure),typeof(ResearchSeries)
+            typeof(LongAppendix),typeof(RetrospectiveStudy),typeof(TrackedChanges),typeof(DeadlinePressure),typeof(ResearchSeries),
+            typeof(BruteForce),typeof(ScrapEverything),typeof(AdvisorChallenge),typeof(BeatTheDeadline),typeof(FraudCheck),
+            typeof(FullCompute),typeof(AccumulatedWork),typeof(AcademicGiant),typeof(DimensionalStrike),typeof(FinalDefense)
         };
-        Check(additions.Distinct().Count() == 40 && additions.All(t => _played.Contains((t,false)) && _played.Contains((t,true))),
-            "played all 40 listed expansion cards in both base and upgraded form");
+        Check(additions.Distinct().Count() == 50 && additions.All(t => _played.Contains((t,false)) && _played.Contains((t,true))),
+            "played all 50 listed expansion cards in both base and upgraded form");
     }
 
     private async Task Reset(int progress = 0, int energy = 10, string published = "")
@@ -111,13 +114,13 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         return draft;
     }
 
-    private async Task Play(CardModel card)
+    private async Task Play(CardModel card, Creature? selected = null)
     {
         if (card.Pile?.Type != PileType.Hand || !card.EnergyCost.CostsX && Energy < Cost(card))
             throw new Exception($"cannot play {card.Title}, pile {card.Pile?.Type}, energy {Energy}");
         var (spent, stars) = await card.SpendResources();
         var info = new ResourceInfo {EnergySpent=spent,EnergyValue=spent,StarsSpent=stars,StarValue=stars};
-        var target = card.TargetType == TargetType.AnyEnemy ? enemy : null;
+        var target = card.TargetType == TargetType.AnyEnemy ? selected ?? enemy : null;
         await card.OnPlayWrapper(_ctx, target, true, info, true);
         _played.Add((card.GetType(),card.IsUpgraded));
     }
@@ -236,12 +239,12 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         await Play(await Make<OvernightRun>(plus));
         Check(Energy==energy-4, $"script resets on next turn {plus}");
 
-        await Reset(energy:3);
+        await Reset(energy:4);
         await Play(await Make<Reproduction>(plus));
         await Play(await Make<LabDefend>());
-        Check(Fight.ExtraPlays==1 && Energy==(plus?2:1), $"reproduction waits for research {plus}");
+        Check(Fight.ExtraPlays==1 && Energy==(plus?3:2), $"reproduction waits for research {plus}");
         await Play(await Make<ExtraTrial>(plus));
-        Check(Progress==4 && Fight.ExtraPlays==0 && Fight.ThisTurn==2 && 1000-enemy.CurrentHp==(plus?18:12),
+        Check(Progress==4 && Fight.ExtraPlays==0 && Fight.ThisTurn==2 && 1000-enemy.CurrentHp==(plus?42:32) && Energy==(plus?1:0),
             $"extra trial replay {plus}");
     }
 
@@ -337,7 +340,7 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
             $"one manuscript from 11 progress {plus}");
         await Reset();
         await Play(await Make<ReminderMail>(plus));
-        Check(Hand.Count==0 && 1000-enemy.CurrentHp==(plus?11:8), $"reminder before submission {plus}");
+        Check(Hand.Count==0 && 1000-enemy.CurrentHp==(plus?14:10), $"reminder before submission {plus}");
         var editor=await Make<EditorLetter>(plus);
         Check(Cost(editor)==1 && editor.Keywords.Contains(CardKeyword.Retain), $"editor before submission {plus}");
         await Play(await Paper());
@@ -348,7 +351,7 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         await Play(editor);
         Check(Hand.Count==(plus?5:4) && editor.Pile?.Type==PileType.Exhaust, $"editor draws and exhausts {plus}");
         await Play(await Make<SimilarityReport>(plus));
-        Check(Self.Block==(plus?12:10) && Hand.Count==(plus?7:5), $"similarity with revision {plus}");
+        Check(Self.Block==(plus?12:10) && Hand.Count==(plus?7:6), $"similarity with revision {plus}");
         await Play(revision);
         await Hook.AfterEnergyReset(state,player);
         int before=Hand.Count;
@@ -411,7 +414,7 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         Board.ResetEnergy();
         await Hook.AfterEnergyReset(state,player);
         Check(Energy==3, $"stipend penalty paid once {plus}");
-        await Reset(energy:3);
+        await Reset(energy:4);
         var code=await Make<WorkingCode>(plus);
         await Make<LongAppendix>();
         Check(!code.CanPlay(), $"X cannot be a template {plus}");
@@ -419,11 +422,11 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         template.EnergyCost.SetThisTurn(0);
         Check(code.CanPlay(), $"non-X template selectable {plus}");
         await Play(code);
-        Check(Energy==(plus?2:1) && Hand.Count==2, $"code cost, no immediate extra copy {plus}");
+        Check(Energy==(plus?3:2) && Hand.Count==2, $"code cost, no immediate extra copy {plus}");
         if (!plus) CardCmd.Upgrade(template);
         await Hook.AfterPlayerTurnStart(state,_ctx,player);
         var copy=Hand.OfType<ExtraTrial>().Single(c=>c!=template);
-        Check(copy.IsUpgraded==plus && Cost(copy)==1 && copy.DeckVersion==null &&
+        Check(copy.IsUpgraded==plus && Cost(copy)==2 && copy.DeckVersion==null &&
             copy.Keywords.Contains(CardKeyword.Ethereal) && copy.Keywords.Contains(CardKeyword.Exhaust),
             $"template snapshot, no transient cost {plus}");
         await Play(copy);
@@ -580,7 +583,7 @@ internal sealed partial class ExpansionChecks(Player player, CombatState state, 
         Check(Energy==0 && Hand.Contains(recovered) && Fight.ThisTurn==0 && Fight.ExtraPlays==1,
             "X recovery leaves monitor and reproduction available");
         await Play(recovered);
-        Check(1000-enemy.CurrentHp==18 && Fight.ThisTurn==3 && Progress==6 && Energy==0,
+        Check(1000-enemy.CurrentHp==48 && Fight.ThisTurn==3 && Progress==6 && Energy==0,
             "recovered research replays three times for free");
         await Reset();
         await RelicCmd.Obtain<LegacyDisk>(player);

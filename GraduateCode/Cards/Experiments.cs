@@ -35,13 +35,7 @@ public sealed class LargeSample() : GraduateCard(1, CardType.Attack, CardRarity.
     protected override IEnumerable<DynamicVar> CanonicalVars => [Damage(3)];
     private int HitCount => IsMutable && Owner?.PlayerCombatState != null ? 1 + LabState.Fight.Actions : 1;
 
-    protected override void AddExtraArgsToDescription(LocString description)
-    {
-        int hits = HitCount;
-        // The game rounds down each hit before applying the next one.
-        description.Add("HitCount", hits);
-        description.Add("TotalDamage", decimal.Truncate(DynamicVars.Damage.PreviewValue) * hits);
-    }
+    protected override void AddExtraArgsToDescription(LocString description) => AddHitPreview(description, HitCount);
 
     protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) => Hit(ctx, play, HitCount);
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(1);

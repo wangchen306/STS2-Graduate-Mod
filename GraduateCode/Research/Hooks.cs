@@ -62,10 +62,13 @@ public sealed partial class GraduateCombat : RunModel
 
     public override async Task AfterSideTurnEnd(PlayerChoiceContext ctx, CombatSide side, IEnumerable<Creature> participants)
     {
-        if (side != CombatSide.Player || !participants.Contains(Student.Creature) || LabState.Fight.NextResearchBonus == 0)
-            return;
-        LabState.Fight.NextResearchBonus = 0;
-        await PowerCmd.Remove<ParameterPower>(Student.Creature);
+        if (side != CombatSide.Player || !participants.Contains(Student.Creature)) return;
+        LabState.Fight.ExpireGuarantees();
+        if (LabState.Fight.NextResearchBonus != 0)
+        {
+            LabState.Fight.NextResearchBonus = 0;
+            await PowerCmd.Remove<ParameterPower>(Student.Creature);
+        }
         LabState.Update();
     }
 

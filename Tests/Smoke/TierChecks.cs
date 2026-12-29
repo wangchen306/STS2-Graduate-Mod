@@ -46,7 +46,7 @@ internal sealed partial class ExpansionChecks
             await Reset();
             var draft=await Paper();
             await Play(await Make<RedrawFigure>(plus));
-            Check(draft.Tier==3 && Self.Block==(plus?8:5) && LabState.Deck.Single().Tier==3,"redraw "+plus);
+            Check(draft.Tier==3 && Self.Block==(plus?8:5) && LabState.Deck.Single().Tier==3 && Hand.Count==1,"redraw "+plus);
             await LabState.Research(_ctx,1);
             await Play(await Make<ExtraControl>(plus));
             Check(draft.Tier==(plus?2:3) && enemy.CurrentHp==(plus?990:993),"control threshold "+plus);
@@ -91,7 +91,7 @@ internal sealed partial class ExpansionChecks
             await Play(await Make<ShortReport>(plus));
             Check(DraftInHand().Tier==2 && Hand.Count==(plus?4:3),"short report "+plus);
             await Play(await Make<LetItGo>(plus));
-            Check(DraftInHand().Tier==3 && enemy.CurrentHp==(plus?980:986),"double hit "+plus);
+            Check(DraftInHand().Tier==3 && enemy.CurrentHp==(plus?980:986) && Energy==(plus?6:5),"downgrade hits twice and refunds "+plus);
 
             await Reset();
             await Play(await Paper(3));
@@ -153,7 +153,7 @@ internal sealed partial class ExpansionChecks
         ChooseFirst.DeclineOptional=true;
         await Play(await Make<LetItGo>());
         ChooseFirst.DeclineOptional=false;
-        Check(DraftInHand().Tier==2 && enemy.CurrentHp==993,"declined downgrade attacks once");
+        Check(DraftInHand().Tier==2 && enemy.CurrentHp==993 && Energy==9,"declined downgrade attacks once without refund");
         await Play(await Make<SafeJournal>());
         await Hook.AfterEnergyReset(state,player);
         Check(Cost(DraftInHand())==1,"guarantee expires");

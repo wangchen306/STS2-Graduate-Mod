@@ -1,38 +1,34 @@
 namespace Graduate.GraduateCode.Cards;
 
-public sealed class ExtraTrial() : ResearchCard(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
+public sealed class ExtraTrial() : ResearchCard(2, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Damage(6), new DynamicVar("Research", 2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [Damage(16), new DynamicVar("Research", 2)];
     protected override Task BeforeResearch(PlayerChoiceContext ctx, CardPlay play) => Hit(ctx, play);
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(5);
 }
 
 public sealed class ReminderMail() : GraduateCard(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Damage(8)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [Damage(10)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [Tip("PAPER")];
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await Hit(ctx, play);
         if (LabState.Fight.PaperActionThisTurn) await Draw(ctx, 1);
     }
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4);
 }
 
 public sealed class SimilarityReport() : GraduateCard(1, CardType.Skill, CardRarity.Common)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Block(6), new DynamicVar("DrawCount", 1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [Block(6)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [Tip("PAPER")];
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await Guard(play);
-        if (LabState.InHand.Any(c => c is Revision)) await Draw(ctx, DynamicVars["DrawCount"].IntValue);
+        if (LabState.InHand.Any(c => IsUpgraded || c is Revision)) await Draw(ctx, 2);
     }
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Block.UpgradeValueBy(2);
-        DynamicVars["DrawCount"].UpgradeValueBy(1);
-    }
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(2);
 }
 
 public sealed class PreflightCheck() : ResearchCard(1, CardType.Skill, CardRarity.Common)
@@ -84,13 +80,23 @@ public sealed class AcceptanceLetter() : GraduateCard(1, CardType.Power, CardRar
 
 public sealed class CollectedWorks() : GraduateCard(2, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Damage(14), new DynamicVar("PerPaper", 8)];
-    protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) =>
-        Hit(ctx, play, damage: DynamicVars.Damage.BaseValue + LabState.Fight.Publications * DynamicVars["PerPaper"].BaseValue);
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new CalculationBaseVar(14), new ExtraDamageVar(1),
+        new DynamicVar("PerPaper", 2), new DynamicVar("CombatBonus", 6),
+        new CalculatedDamageVar(ValueProp.Move).WithMultiplier(static (card, _) =>
+        {
+            var lab = Lab.For(card.Owner);
+            return lab.Record.Total * card.DynamicVars["PerPaper"].BaseValue
+                 + lab.Fight.Publications * card.DynamicVars["CombatBonus"].BaseValue;
+        })
+    ];
+    protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) => Hit(ctx, play);
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(4);
-        DynamicVars["PerPaper"].UpgradeValueBy(2);
+        DynamicVars.CalculationBase.UpgradeValueBy(4);
+        DynamicVars["PerPaper"].UpgradeValueBy(1);
+        DynamicVars["CombatBonus"].UpgradeValueBy(1);
     }
 }
 

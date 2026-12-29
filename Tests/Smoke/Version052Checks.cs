@@ -51,13 +51,13 @@ internal sealed partial class ExpansionChecks
         await Play(await Make<DeadlinePressure>());
         await Play(await Make<DeadlinePressure>(true));
         await LabState.Research(_ctx,24);
-        Check(LabState.Deck.Count()==2 && Hand.Count==4 && Energy==12 && Fight.ThisTurn==1,
+        Check(LabState.Deck.Count()==2 && Hand.Count==4 && Energy==14 && Fight.ThisTurn==1,
             "each new number triggers base and upgraded deadline once");
         await Play(await Paper(3));
         ChooseFirst.LastOption=true;
         await Play(await Make<AdvisorSignature>());
         ChooseFirst.LastOption=false;
-        Check(Hand.OfType<Draft>().Any(c=>c.PaperNumber==3 && c.Tier==1) && Energy==8 && Hand.Count==5,"retracting a revision does not create a new draft reward");
+        Check(Hand.OfType<Draft>().Any(c=>c.PaperNumber==3 && c.Tier==1) && Energy==10 && Hand.Count==5,"retracting a revision does not create a new draft reward");
         await Reset();
         await Play(await Make<TrackedChanges>());
         var carried=await Paper(4);
@@ -114,7 +114,7 @@ internal sealed partial class ExpansionChecks
         var two=await Make<ExtraTrial>(pile:PileType.Discard);
         while(Hand.Count<CardPile.MaxCardsInHand-1) await Make<LabStrike>();
         await Play(await Make<RetrospectiveStudy>(plus));
-        Check(Hand.Contains(one) && !Hand.Contains(two) && two.Pile?.Type==PileType.Discard && Cost(two)==1,
+        Check(Hand.Contains(one) && !Hand.Contains(two) && two.Pile?.Type==PileType.Discard && Cost(two)==2,
             "retrospective limits choices by hand space "+plus);
         one.EndOfTurnCleanup();
         Check(Cost(one)==1,"retrospective discount expires "+plus);
@@ -153,31 +153,32 @@ internal sealed partial class ExpansionChecks
         await Reset(11);
         await Play(await Make<DeadlinePressure>(plus));
         await Drink<DeadlineDrink>();
-        Check(Energy==10 && Hand.Count==(plus?2:1) && LabState.Deck.Count()==1,"deadline counts potion draft "+plus);
+        Check(Energy==11 && Hand.Count==(plus?2:1) && LabState.Deck.Count()==1,"deadline counts potion draft "+plus);
         var draft=Hand.OfType<Draft>().Single();
         await CardPileCmd.AddGeneratedCardToCombat(draft.CreateClone(),PileType.Hand,player);
         await CardPileCmd.Add(draft,PileType.Discard);
         await CardPileCmd.Add(draft,PileType.Hand);
-        Check(Energy==10 && Hand.Count==(plus?3:2),"no deadline on copies or returning papers "+plus);
+        Check(Energy==11 && Hand.Count==(plus?3:2),"no deadline on copies or returning papers "+plus);
         await Reset(11);
         await Play(await Make<DeadlinePressure>(plus));
         while(Hand.Count<CardPile.MaxCardsInHand) await Make<LabStrike>();
         await LabState.Research(_ctx,1);
-        Check(Energy==10 && Board.DiscardPile.Cards.OfType<Draft>().Count()==1,
+        Check(Energy==11 && Board.DiscardPile.Cards.OfType<Draft>().Count()==1,
             "deadline counts draft even if hand is full "+plus);
 
         await Reset();
         await Play(await Make<ResearchSeries>(plus));
-        Check(Energy==(plus?9:8),"research series upgrade "+plus);
+        Check(Energy==(plus?10:9),"research series upgrade "+plus);
         await Play(await Paper(4));
         await Play(await Paper(3));
         var original=Hand.OfType<Revision>().First();
         await CardPileCmd.AddGeneratedCardToCombat(original.CreateClone(),PileType.Hand,player);
         await Play(original);
         var returned=Hand.OfType<Draft>().Single();
-        Check(returned.Tier==2 && returned.PaperNumber==2 && Fight.Publications==1 && Self.Block==8 &&
+        Check(returned.Tier==2 && returned.PaperNumber==2 && Cost(returned)==0 && Fight.Publications==1 && Self.Block==8 &&
             LabState.Record.Score==1 && !Hand.OfType<Revision>().Any(),"series raises another revision once "+plus);
         await Play(returned);
+        Check(Cost(Hand.OfType<Revision>().Single())==1,"series does not discount revision "+plus);
         await Play(Hand.OfType<Revision>().Single());
         Check(LabState.Record.Score==4 && Self.Block==12 && Fight.Publications==2,"series requires resubmission "+plus);
 

@@ -19,10 +19,13 @@ internal sealed partial class ExpansionChecks
             await Make<LabDefend>();
             var whirlwind = await Make<Whirlwind>();
             Check(whirlwind.EnergyCost.CostsX && !rehearsal.CanPlay(), "mock defense rejects skills and X attacks");
+            var compute = await Make<FullCompute>(plus);
+            Check(!rehearsal.CanPlay(), "mock defense also excludes full compute " + plus);
             var strike = await Make<LabStrike>();
             Check(rehearsal.CanPlay() && Cost(rehearsal) == (plus ? 0 : 1), "mock defense cost and target " + plus);
             await Play(rehearsal);
-            Check(strike.ShouldRetainThisTurn && !whirlwind.ShouldRetainThisTurn && rehearsal.Pile?.Type == PileType.Exhaust,
+            Check(strike.ShouldRetainThisTurn && !whirlwind.ShouldRetainThisTurn && !compute.ShouldRetainThisTurn &&
+                rehearsal.Pile?.Type == PileType.Exhaust,
                 "mock defense retains only the chosen attack and exhausts " + plus);
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             var cm = CombatManager.Instance;

@@ -30,9 +30,7 @@ public sealed class MagnumOpus() : GraduateCard(1, CardType.Attack, CardRarity.U
         new CalculatedDamageVar(ValueProp.Move).WithMultiplier(static (card, _) =>
             Lab.For(card.Owner).InHand.Select(c => 5 - c.Tier).DefaultIfEmpty().Max())
     ];
-    protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) =>
-        DamageCmd.Attack(DynamicVars.CalculatedDamage).FromCard(this, play)
-            .Targeting(play.Target!).WithHitFx("vfx/vfx_attack_slash").Execute(ctx);
+    protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) => Hit(ctx, play);
     protected override void OnUpgrade() => DynamicVars.CalculationBase.UpgradeValueBy(3);
 }
 

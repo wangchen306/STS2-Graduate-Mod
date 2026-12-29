@@ -108,7 +108,14 @@ async function updateArt(){
   await save(img,'powers/'+name,64)
  }
 }
+async function attackArt(){
+ const attacks=require('./attack-art.cjs')({gold,cream,teal,red,ink,rect,circ,line,star,rot,put,light})
+ for(const [i,[name,body]] of Object.entries(attacks).entries()){
+  await writePortrait(name,body,i+81)
+ }
+}
 async function main(){
+ if(process.argv.includes('--v053'))return attackArt()
  if(process.argv.includes('--v052'))return updateArt()
  if(process.argv.includes('--tiers'))return tierArt()
  if(process.argv.includes('--research')){
@@ -130,6 +137,7 @@ async function main(){
  }
  await tierArt()
  await updateArt()
+ await attackArt()
  const full=dest('scholar')
  for(const [name,width] of [['battle',267],['merchant',246],['camp',230]])await sharp(full).resize(width).toFile(dest('charui/'+name))
  const face=await sharp(full).extract({left:387,top:0,width:475,height:475}).resize(420).png().toBuffer()

@@ -20,6 +20,7 @@ public sealed class LetItGo() : TierCard(1, CardType.Attack, CardRarity.Common, 
     {
         bool lowered = await LabState.Shift(ctx, this, 1, optional: true);
         await Hit(ctx, play, lowered ? 2 : 1);
+        if (lowered) await PlayerCmd.GainEnergy(1, Owner);
     }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3);
 }

@@ -15,15 +15,15 @@ using Vulnerable = MegaCrit.Sts2.Core.Models.Powers.VulnerablePower;
 
 internal sealed partial class ExpansionChecks
 {
+    private static string Preview(CardModel card, Creature? target)
+    {
+        card.UpdateDynamicVarPreview(CardPreviewMode.Normal,target,card.DynamicVars);
+        return System.Text.RegularExpressions.Regex.Replace(card.GetDescriptionForPile(PileType.Hand,target),
+            @"\[[^\]]+\]","");
+    }
+
     private async Task AttackChecks()
     {
-        static string Preview(CardModel card, Creature? target)
-        {
-            card.UpdateDynamicVarPreview(CardPreviewMode.Normal,target,card.DynamicVars);
-            return System.Text.RegularExpressions.Regex.Replace(card.GetDescriptionForPile(PileType.Hand,target),
-                @"\[[^\]]+\]","");
-        }
-
         static void Plan(Creature creature, params AbstractIntent[] intents)
         {
             var monster=creature.Monster!;

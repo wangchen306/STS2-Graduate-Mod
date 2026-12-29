@@ -7,6 +7,7 @@ public sealed class Experiment
     public void Guarantee(int id, bool upgraded) => guarantees[id] = upgraded || guarantees.GetValueOrDefault(id);
     public bool HasGuarantee(int id) => guarantees.ContainsKey(id);
     public bool Redeem(int id) => guarantees.Remove(id, out bool revision) && revision;
+    public void ExpireGuarantees() => guarantees.Clear();
     private HashSet<int> carried = [];
     public bool Settled { get; private set; }
     public int Actions { get; private set; }
@@ -32,7 +33,7 @@ public sealed class Experiment
 
     public void NewTurn(Journal journal)
     {
-        guarantees.Clear();
+        ExpireGuarantees();
         ThisTurn = BrushUses = DraftDiscount = ExtraPlays = NextResearchBonus = 0;
         FreePapers = ExtensionRequested = KeepBlock = PaperActionThisTurn = false;
         TomatoReady = journal.Progress >= 9;

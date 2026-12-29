@@ -25,7 +25,7 @@ public sealed class LiteratureReview() : ResearchCard(1, CardType.Skill, CardRar
 
 public sealed class GroupMeeting() : GraduateCard(1, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Damage(6), new DamageVar("Splash", 4, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [Damage(8), new DamageVar("Splash", 6, ValueProp.Move)];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [Tip("RESEARCH")];
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -36,7 +36,7 @@ public sealed class GroupMeeting() : GraduateCard(1, CardType.Attack, CardRarity
     }
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(2);
-        DynamicVars["Splash"].UpgradeValueBy(1);
+        DynamicVars.Damage.UpgradeValueBy(3);
+        DynamicVars["Splash"].UpgradeValueBy(2);
     }
 }

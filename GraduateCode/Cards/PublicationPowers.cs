@@ -8,7 +8,7 @@ public sealed class TrackedChanges() : GraduateCard(1, CardType.Power, CardRarit
     protected override void OnUpgrade() => DynamicVars["Stacks"].UpgradeValueBy(2);
 }
 
-public sealed class DeadlinePressure() : GraduateCard(1, CardType.Power, CardRarity.Rare)
+public sealed class DeadlinePressure() : GraduateCard(0, CardType.Power, CardRarity.Rare)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [Tip("RESEARCH"), Tip("PAPER")];
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -18,7 +18,7 @@ public sealed class DeadlinePressure() : GraduateCard(1, CardType.Power, CardRar
     }
 }
 
-public sealed class ResearchSeries() : GraduateCard(2, CardType.Power, CardRarity.Rare)
+public sealed class ResearchSeries() : GraduateCard(1, CardType.Power, CardRarity.Rare)
 {
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [Tip("CHANGE_TIER")];
     protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) =>

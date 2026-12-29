@@ -2,6 +2,7 @@ using BaseLib.Abstracts;
 using BaseLib.Extensions;
 using BaseLib.Utils;
 using Graduate.GraduateCode.Character;
+using MegaCrit.Sts2.Core.Commands.Builders;
 
 namespace Graduate.GraduateCode.Cards;
 
@@ -20,13 +21,25 @@ public abstract class GraduateCard(int cost, CardType type, CardRarity rarity, T
         new LocString("static_hover_tips", "GRADUATE_" + key + ".title"),
         new LocString("static_hover_tips", "GRADUATE_" + key + ".description"));
 
-    protected Task Hit(PlayerChoiceContext ctx, CardPlay play, int hits = 1, decimal? damage = null) =>
-        DamageCmd.Attack(damage ?? DynamicVars.Damage.BaseValue).FromCard(this, play)
+    private AttackCommand Attack(decimal? damage) =>
+        damage == null && DynamicVars.ContainsKey(CalculatedDamageVar.defaultName)
+            ? DamageCmd.Attack(DynamicVars.CalculatedDamage)
+            : DamageCmd.Attack(damage ?? DynamicVars.Damage.BaseValue);
+
+    protected Task<AttackCommand> Hit(PlayerChoiceContext ctx, CardPlay play, int hits = 1, decimal? damage = null) =>
+        Attack(damage).FromCard(this, play)
             .Targeting(play.Target!).WithHitCount(hits).WithHitFx("vfx/vfx_attack_slash").Execute(ctx);
 
     protected Task HitAll(PlayerChoiceContext ctx, CardPlay play, int hits = 1, decimal? damage = null) =>
-        DamageCmd.Attack(damage ?? DynamicVars.Damage.BaseValue).FromCard(this, play)
+        Attack(damage).FromCard(this, play)
             .TargetingAllOpponents(CombatState!).WithHitCount(hits).WithHitFx("vfx/vfx_attack_blunt").Execute(ctx);
+
+    protected void AddHitPreview(LocString description, decimal hits)
+    {
+        // Damage modifiers round down separately on each hit.
+        description.Add("HitCount", hits);
+        description.Add("TotalDamage", decimal.Truncate(DynamicVars.Damage.PreviewValue) * hits);
+    }
 
     protected Task Draw(PlayerChoiceContext ctx, int count) => CardPileCmd.Draw(ctx, count, Owner);
 

@@ -109,15 +109,32 @@ public partial class Smoke : Node
             Check(hero.StartingDeck.Count()==10,"ten cards");
             Check(hero.StartingRelics.Single() is SeniorDrive,"starter");
             var allCards=hero.CardPool.AllCards.ToArray();
-            Check(allCards.Length==80 && allCards.Select(c=>c.Id).Distinct().Count()==80,"80 unique cards");
-            Check(allCards.Count(c=>c.Rarity==CardRarity.Common)==30 &&
-                allCards.Count(c=>c.Rarity==CardRarity.Uncommon)==28 &&
-                allCards.Count(c=>c.Rarity==CardRarity.Rare)==16,"74 reward cards in 30/28/16 rarities");
+            Check(allCards.Length==90 && allCards.Select(c=>c.Id).Distinct().Count()==90,"90 unique cards");
+            Check(allCards.Count(c=>c.Rarity==CardRarity.Common)==34 &&
+                allCards.Count(c=>c.Rarity==CardRarity.Uncommon)==30 &&
+                allCards.Count(c=>c.Rarity==CardRarity.Rare)==20,"84 reward cards in 34/30/20 rarities");
             var rewards=allCards.Where(c=>c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare).ToArray();
-            Check(rewards.Count(c=>c.Type==CardType.Attack)==24 && rewards.Count(c=>c.Type==CardType.Skill)==39 &&
-                rewards.Count(c=>c.Type==CardType.Power)==11,"reward types 24/39/11");
-            Check(rewards.Where(c=>c.EnergyCost.CostsX).Select(c=>c.Title).ToHashSet().SetEquals(["附录比正文长","回顾性研究"]) &&
-                rewards.All(c=>c.Id.Entry!="GRADUATE-GRID_SEARCH"),"two X skills replace grid search");
+            Check(rewards.Count(c=>c.Type==CardType.Attack)==34 && rewards.Count(c=>c.Type==CardType.Skill)==39 &&
+                rewards.Count(c=>c.Type==CardType.Power)==11,"reward types 34/39/11");
+            Check(rewards.Where(c=>c.EnergyCost.CostsX).Select(c=>c.Title).ToHashSet().SetEquals(["附录比正文长","回顾性研究","算力全开"]) &&
+                rewards.All(c=>c.Id.Entry!="GRADUATE-GRID_SEARCH"),"two X skills and one X attack");
+            foreach (var (title, rarity, cost, target) in new[] {
+                ("暴力求解", CardRarity.Common, 2, TargetType.AnyEnemy),
+                ("全盘推翻", CardRarity.Common, 2, TargetType.AllEnemies),
+                ("导师质问", CardRarity.Common, 1, TargetType.AnyEnemy),
+                ("赶在死线前", CardRarity.Common, 1, TargetType.AnyEnemy),
+                ("学术打假", CardRarity.Uncommon, 1, TargetType.AnyEnemy),
+                ("降维打击", CardRarity.Uncommon, 2, TargetType.AnyEnemy),
+                ("算力全开", CardRarity.Rare, -1, TargetType.RandomEnemy),
+                ("厚积薄发", CardRarity.Rare, 2, TargetType.AnyEnemy),
+                ("学术泰斗", CardRarity.Rare, 3, TargetType.AllEnemies),
+                ("最终答辩", CardRarity.Rare, 2, TargetType.AnyEnemy)
+            }) {
+                var attack = rewards.Single(c => c.Title == title);
+                Check(attack.Type == CardType.Attack && attack.Rarity == rarity && attack.TargetType == target &&
+                    (attack.EnergyCost.CostsX ? -1 : attack.EnergyCost.GetWithModifiers(CostModifiers.None)) == cost,
+                    "attack reward " + title);
+            }
             var potions=hero.PotionPool.AllPotions.ToArray();
             Check(potions.Count(p=>p.Rarity==MegaCrit.Sts2.Core.Entities.Potions.PotionRarity.Common)==1 &&
                 potions.Count(p=>p.Rarity==MegaCrit.Sts2.Core.Entities.Potions.PotionRarity.Uncommon)==2 &&
@@ -211,7 +228,7 @@ public partial class Smoke : Node
             Check(hand.Cards.Count==2 && p.Creature.Block==4,"research block and USB draw");
             var hp=enemy.CurrentHp;
             await Play(await Make<GroupMeeting>());
-            Check(enemy.CurrentHp==hp-10,"group meeting 6+4");
+            Check(enemy.CurrentHp==hp-14,"group meeting 8+6");
             await Play(initial);
             var revision=hand.Cards.OfType<Revision>().Single();
             Check(p.Deck.Cards.OfType<Revision>().Single().PaperNumber==1,"submission");

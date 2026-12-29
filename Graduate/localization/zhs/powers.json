@@ -39,9 +39,9 @@
   "GRADUATE-TRACKED_CHANGES_POWER.description": "升区获得格挡，降区对所有敌人造成伤害。",
   "GRADUATE-TRACKED_CHANGES_POWER.smartDescription": "每有 1 份稿件升区，获得 {Amount} 点格挡。每有 1 份稿件降区，对所有敌人造成 {Amount} 点伤害。",
   "GRADUATE-DEADLINE_PRESSURE_POWER.title": "死线是第一生产力",
-  "GRADUATE-DEADLINE_PRESSURE_POWER.description": "每次科研成稿时获得能量，强化后还能抽牌。",
-  "GRADUATE-DEADLINE_PRESSURE_POWER.smartDescription": "每通过科研写出 1 份新初稿，获得 {Amount} 点能量。每层强化版额外抽 1 张牌，当前共抽 {DrawCount} 张。",
+  "GRADUATE-DEADLINE_PRESSURE_POWER.description": "每次主动科研成稿时获得能量，强化后还能抽牌。",
+  "GRADUATE-DEADLINE_PRESSURE_POWER.smartDescription": "每通过主动科研写出 1 份新初稿，获得 {Amount} 点能量。每层强化版额外抽 1 张牌，当前共抽 {DrawCount} 张。",
   "GRADUATE-RESEARCH_SERIES_POWER.title": "系列研究",
-  "GRADUATE-RESEARCH_SERIES_POWER.description": "发表论文后，可将手中的另一份稿件升区。",
-  "GRADUATE-RESEARCH_SERIES_POWER.smartDescription": "每发表 1 篇论文，可将手中另 1 份稿件升 1 区，最多进行 {Amount} 次。"
+  "GRADUATE-RESEARCH_SERIES_POWER.description": "发表论文后，可将手中另一份稿件升区。由此退回的初稿本回合可免费重投一次。",
+  "GRADUATE-RESEARCH_SERIES_POWER.smartDescription": "每发表 1 篇论文，可将手中另 1 份稿件升 1 区，最多进行 {Amount} 次。由此退回的初稿本回合下次投稿免费，返修费用不变。"
 }

@@ -33,7 +33,13 @@ public sealed class ResearchSeriesPower : Benefit
     {
         for (int i = 0; i < Amount; i++)
         {
-            if (!await lab.Shift(ctx, this, -1, optional: true)) break;
+            var paper = await lab.SelectPaper(ctx, this, "RAISE", m => m.Tier > 1, optional: true);
+            if (paper == null || !await lab.ChangeTier(ctx, paper.PaperNumber, paper.Tier - 1)) break;
+            if (paper is Revision)
+            {
+                lab.Fight.Guarantee(paper.PaperNumber, upgraded: false);
+                lab.Update();
+            }
             Flash();
         }
     }
